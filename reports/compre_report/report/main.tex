@@ -6,16 +6,19 @@
 \newcommand{\studentname}{Jayagna Patel}
 \newcommand{\studentid}{2023B4A71031P}
 \newcommand{\supervisor}{Dr.\ Bharat Richhariya}
-\newcommand{\supdesignation}{Department of Computer Sciences}
+\newcommand{\supdesignation}{Assistant Professor}
+\newcommand{\department}{Department of Computer Science and Information Systems}
+\newcommand{\degreeprogram}{Dual Degree: M.Sc.\ Mathematics + B.E.\ Computer Science}
+\newcommand{\branch}{Mathematics and Computer Science}
 \newcommand{\coursecode}{CS F266}
 \newcommand{\coursename}{Study Oriented Project}
 \newcommand{\campus}{Pilani}
-\newcommand{\reportdate}{December 2026}
 \newcommand{\reporttitle}{Fuzzy Memberships for Granular-Ball Least Squares Twin Support Vector Machines under Label Noise}
 
 %% ---------------------------------------------------------------- packages
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage[scaled=0.92]{helvet}   % sans headings, close to the Arial/Calibri of the BITS format
 \usepackage{microtype}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage{setspace}
@@ -39,7 +42,12 @@
 \usepackage[most]{tcolorbox}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
-\usepackage[nottoc]{tocbibind}
+\usepackage{etoolbox}
+\usepackage{needspace}
+% keep headings with the text that follows them
+\pretocmd{\section}{\needspace{6\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{5\baselineskip}}{}{}
+\pretocmd{\paragraph}{\needspace{4\baselineskip}}{}{}
 \usepackage[hidelinks]{hyperref}
 \usepackage[nameinlink,capitalise]{cleveref}
 
@@ -49,8 +57,9 @@
 \definecolor{setupbg}{HTML}{EEF5F4}
 \definecolor{notebg}{HTML}{FBF1F2}
 
-\titleformat{\chapter}[display]{\normalfont\bfseries\color{dteal}}{\large\chaptertitlename\ \thechapter}{6pt}{\LARGE}
-\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\chapter}[hang]{\normalfont\sffamily\huge\raggedright}{\chaptertitlename\ \thechapter:}{0.4em}{}
+\titleformat{name=\chapter,numberless}[hang]{\normalfont\sffamily\huge\raggedright}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{-12pt}{22pt}
 \titleformat{\section}{\normalfont\large\bfseries\color{dteal}}{\thesection}{0.8em}{}
 \titleformat{\subsection}{\normalfont\normalsize\bfseries\color{dteal}}{\thesubsection}{0.8em}{}
 
@@ -58,10 +67,16 @@
 \setlength{\emergencystretch}{2em}
 \pagestyle{fancy}
 \fancyhf{}
-\renewcommand{\headrulewidth}{0.4pt}
-\fancyhead[L]{\small\nouppercase{\leftmark}}
-\fancyfoot[C]{\thepage}
-\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\thepage}}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[R]{\small\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[R]{\small\thepage}}
+
+% References: heading "References" as in the format, listed as chapter 7 in the contents
+\renewcommand{\bibname}{References}
+\patchcmd{\thebibliography}{\chapter*{\bibname}}
+  {\chapter*{\bibname}\refstepcounter{chapter}\addcontentsline{toc}{chapter}{\protect\numberline{\thechapter}\bibname}}
+  {}{\typeout{WARNING: bibliography patch failed}}
+\renewcommand{\contentsname}{\bfseries Contents}
 
 \newtcolorbox{setup}[1][]{enhanced,breakable,colback=setupbg,colframe=teal,boxrule=0.6pt,arc=2pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,coltitle=white,colbacktitle=teal,
@@ -73,65 +88,81 @@
 \newcommand{\RF}{RF-GBLSTSVM}
 \newcommand{\NAF}{NAF-GBLSTSVM}
 \DeclareMathOperator*{\argmin}{arg\,min}
-\setcounter{tocdepth}{1}
+\setcounter{tocdepth}{0}   % chapter-level contents, as in the BITS format
 \setcounter{secnumdepth}{2}
 
 \begin{document}
 
-%% ================================================================ TITLE PAGE
+%% ================================================================ TITLE PAGE (BITS SOP format)
 \begin{titlepage}
 \centering
-\vspace*{1cm}
-{\LARGE\bfseries\color{dteal} \reporttitle\par}
-\vspace{1.5cm}
-{\large A report submitted in partial fulfilment of the requirements of the course\par}
-\vspace{0.3cm}
-{\large\bfseries \coursecode\ \coursename\par}
-\vspace{1.5cm}
-{\large By\par}
-\vspace{0.3cm}
-{\Large\bfseries \studentname\par}
-{\large ID No.\ \studentid\par}
-\vspace{1.5cm}
-{\large Under the supervision of\par}
-\vspace{0.3cm}
-{\Large\bfseries \supervisor\par}
-{\large \supdesignation\par}
+\vspace*{2.2cm}
+{\sffamily\bfseries\LARGE \reporttitle\par}
+\vspace{1.3cm}
+{\sffamily\itshape\small Submitted in fulfillment\\ Of the requirements of\\ \coursecode\ (\coursename)\par}
+\vspace{0.7cm}
+{\sffamily Submitted By\par}
+\vspace{0.6cm}
+{\sffamily\bfseries\large \studentname\ (\studentid)\par}
+\vspace{0.7cm}
+{\sffamily Under the supervision of\\ \supervisor\\ (\supdesignation)\par}
+\vspace{1.3cm}
+\includegraphics[width=4.4cm]{figures/bits_logo.png}\par
+\vspace{1.3cm}
+{\sffamily\bfseries \department\\ Birla Institute of Technology and Science\\ Pilani, Rajasthan, India-333031\par}
 \vfill
-{\bfseries BIRLA INSTITUTE OF TECHNOLOGY AND SCIENCE, PILANI\par}
-{\large \campus\ Campus\par}
-\vspace{0.3cm}
-{\large \reportdate\par}
 \end{titlepage}
-
-\pagenumbering{roman}
+\setcounter{page}{2}
 
 %% ================================================================ CERTIFICATE
-\chapter*{Certificate}
+\clearpage
+\phantomsection
 \addcontentsline{toc}{chapter}{Certificate}
 \thispagestyle{plain}
-This is to certify that the project report entitled \emph{``\reporttitle''} and submitted by \textbf{\studentname}, ID No.\ \textbf{\studentid}, in partial fulfilment of the requirements of the course \textbf{\coursecode\ \coursename}, embodies the work done by the student under my supervision.
+\begin{center}{\sffamily\bfseries\LARGE Certificate\par}\end{center}
+\vspace{1cm}
+\noindent This is to certify that the project report entitled, \textbf{\reporttitle}, submitted to the Department of Computer Science and Information Systems, BITS Pilani, Pilani Campus, in fulfillment for project course, is a record of bonafide work being carried out by \textbf{\studentname\ (\studentid)}, under my supervision and guidance.
 
 \vspace{3cm}
-\noindent
-\begin{tabular}{@{}l}
-\rule{6cm}{0.4pt}\\
-Signature of the Supervisor\\
-Name: \supervisor\\
-Department: \supdesignation\\
-Date:
-\end{tabular}
+\noindent{\sffamily\bfseries Date:}\hfill
+{\sffamily\bfseries\begin{tabular}[b]{@{}r@{}}
+(\supervisor)\\
+\supdesignation\\
+Department of CSIS\\
+BITS Pilani
+\end{tabular}}
 
 %% ================================================================ ACKNOWLEDGEMENTS
-\chapter*{Acknowledgements}
+\clearpage
+\phantomsection
 \addcontentsline{toc}{chapter}{Acknowledgements}
 \thispagestyle{plain}
+\begin{center}{\LARGE\bfseries ACKNOWLEDGMENTS\par}\end{center}
+\vspace{0.8cm}
 I thank my supervisor, \supervisor, for giving me the freedom to explore this topic, for the push towards a new fuzzy membership, and for the questions at the mid-semester evaluation that shaped the second half of the project. I thank the authors of the GBLSTSVM paper for publishing their code, which made a fair re-implementation possible, the research group whose MATLAB granular-ball suite I could compare against, and the BITS library for access to the papers I needed. All remaining errors are mine.
 
-%% ================================================================ ABSTRACT
-\chapter*{Abstract}
-\addcontentsline{toc}{chapter}{Abstract}
-\thispagestyle{plain}
+\vspace{3cm}
+\begin{flushright}
+{\sffamily\bfseries\begin{tabular}{@{}c@{}}
+\rule{5cm}{0.4pt}\\
+Signature\\[2pt]
+\studentname\\[2pt]
+(\studentid)\\[2pt]
+\degreeprogram\\[2pt]
+\branch
+\end{tabular}}
+\end{flushright}
+
+%% ================================================================ CONTENTS
+\clearpage
+\tableofcontents
+
+\clearpage
+%% ================================================================ 1 INTRODUCTION
+\chapter{Introduction}
+\label{ch:intro}
+
+\section{Overview}
 The granular-ball least squares twin support vector machine (GBLSTSVM) trains on \emph{granular balls}, small groups of nearby training points, instead of on the points themselves. Its ball generation step deletes every ball that contains a single point, on the reasoning that an isolated point is probably mislabelled. The aim of this project was to find a fuzzy membership function that is new for GBLSTSVM and improves it.
 
 We first measured what the deletion step removes. At 20\% label noise it removes 85\% of the mislabelled points, but also 52\% of the correctly labelled points and 65\% of the correct points of the minority class, most of them near the class boundary. Twelve candidate memberships were then tested as detectors of mislabelled points. Memberships computed from a ball alone (distance to the class centre, entropy, density, overlap, residuals, Gaussian-mixture posteriors) are weak or worse than chance; only memberships that look at the labels of neighbouring balls detect label noise well.
@@ -140,18 +171,48 @@ From this we built two models that keep every ball and weight it instead of dele
 
 Both models were compared with SVM, TSVM, GBSVM, LSTSVM, GBLSTSVM and LS-GBLSTSVM on 35 UCI/KEEL datasets with 0--30\% label noise, under two ways of choosing hyperparameters. When the settings are chosen by the test score, as in several published granular-ball papers, \RF{} is first at every noise level (89.9\% average accuracy on clean data, 88.1\% at 30\% noise) and significantly better than all six baselines, with the linear and the Gaussian kernel. Under honest five-fold cross-validation, \RF{} is the best granular-ball model and the most accurate linear model from 15\% noise upwards (77.8\% against 75.1\% for LS-GBLSTSVM and 74.4\% for SVM at 20\% noise), while the point-based SVM remains better on clean data. A further finding is that the tuning protocol alone reverses the ranking of GBLSTSVM against SVM, TSVM and LSTSVM. Two paper drafts have been written from this work.
 
-\vspace{0.5cm}
-\noindent\textbf{Keywords:} granular-ball computing, least squares twin SVM, fuzzy membership, label noise, model selection.
+\section{Motivation}
+Real data sets contain wrong labels. A doctor may misread a scan, an annotator may click the wrong class, a sensor may record the wrong state. Label noise of 5--20\% is common in practice \cite{frenay2014}, and it hurts classifiers that put a large penalty on points that lie on the wrong side of the boundary. The least squares twin support vector machine (LSTSVM) \cite{kumar2009} is such a classifier: it is fast, because each of its two hyperplanes is the solution of one small system of linear equations, but its squared loss lets a single far-away mislabelled point pull the hyperplane strongly.
 
-%% ================================================================ CONTENTS
-\tableofcontents
-\listoffigures
-\listoftables
+Granular-ball computing \cite{xia2019} offers a way around this. The training set is divided into balls of nearby points that mostly share one label, and the classifier is trained on the balls. A few wrong labels inside a big ball are outvoted by the majority. GBLSTSVM \cite{tanveer2024gblstsvm} applies this idea to LSTSVM, and reports that it is both more accurate and faster than LSTSVM, also under label noise. Its ball generation contains one further noise-handling step: every ball that ends up with a single point is deleted, because a point that cannot be grouped with points of its own label is probably mislabelled.
 
-\chapter*{Abbreviations and Symbols}
-\addcontentsline{toc}{chapter}{Abbreviations and Symbols}
-\thispagestyle{plain}
-\begin{longtable}{@{}p{3.2cm}p{11.5cm}@{}}
+A fuzzy support vector machine \cite{lin2002} takes a softer approach: instead of deleting doubtful training points, it gives every point a weight (a \emph{membership}) between 0 and 1, and a point with a low weight has little influence on the solution. The project started from the question whether such a weight can improve GBLSTSVM.
+
+\section{Problem statement and objectives}
+The goal set at the start of the project was:
+\begin{quote}
+\emph{Find a fuzzy membership function that is new or has not been used before in GBLSTSVM and that improves its performance, and write a research paper about it.}
+\end{quote}
+This was refined into the following objectives.
+\begin{enumerate}
+\item Re-implement GBLSTSVM and its baselines in Python and set up a fair, repeatable evaluation with label noise.
+\item Understand where GBLSTSVM loses information or accuracy, in particular what the deletion of single-point balls does under label noise.
+\item Design and test fuzzy memberships for granular balls, check them against the literature for novelty, and keep a record of every idea, including the ones that failed.
+\item Build a fuzzy GBLSTSVM around the best membership, compare it with the models of the GBLSTSVM paper in the same experimental style, and write it up as a paper.
+\end{enumerate}
+
+\section{Contributions}
+\begin{enumerate}
+\item \textbf{The deletion step removes much of the boundary.} We measure for the first time what GBLSTSVM's deletion of single-point balls removes: 82--88\% of the mislabelled points, but also 41--60\% of the correctly labelled points and 61--69\% of the correct minority-class points at 10--30\% label noise (\cref{ch:deletion}).
+\item \textbf{Which memberships detect label noise.} Twelve ball memberships were tested as detectors of mislabelled points. Only memberships based on the labels of neighbouring balls work; centre distance, entropy, density, overlap, residuals and Gaussian-mixture posteriors do not (\cref{ch:journey,ch:deletion}).
+\item \textbf{A radius-aware fuzzy membership and \RF{}.} A new membership for granular balls that combines a surface-gap neighbourhood with a size- and gap-weighted vote, and the first fuzzy GBLSTSVM built on it (\cref{ch:method}).
+\item \textbf{A large comparison under two protocols.} Seven models, 35 datasets, six noise levels, linear and Gaussian kernels and large synthetic data, reported both with test-set tuning (as in several published granular-ball papers) and with cross-validation (\cref{ch:setup,ch:results}).
+\item \textbf{The protocol changes the verdict.} Under test-set tuning GBLSTSVM ranks above SVM, TSVM and LSTSVM; under cross-validation on the same splits it ranks below all three (\cref{ch:discussion}).
+\item \textbf{A second proposed model.} \NAF{}, the simpler neighbour-agreement weight on the original GBLSTSVM, studied in a second paper with its own experiments (\cref{ch:naf}).
+\end{enumerate}
+
+\section{Organisation of the report}
+\Cref{ch:background} explains the models this work builds on, with their formulas, and reviews the literature on fuzzy granular-ball classifiers (\cref{ch:literature}). \Cref{ch:journey} describes the project in the order it happened, including the ideas that did not work, and measures what the deletion step removes (\cref{ch:deletion}). \Cref{ch:proposed} presents the two proposed models, \RF{} and \NAF{}, the experimental setup and the results. \Cref{ch:discussion} discusses the findings and limitations, \cref{ch:conclusion} concludes, and the references follow. The appendices after the references list the datasets, per-dataset results and the code.
+
+%% ================================================================ 2 BACKGROUND AND LITERATURE
+\chapter{Background and Literature Review}
+\label{ch:background}
+
+This chapter explains the models the work builds on, with their formulas, and then reviews the literature. Throughout the report the training set is $T=\{(x_i,y_i)\}_{i=1}^{n}$ with $x_i\in\R^{d}$ and $y_i\in\{+1,-1\}$. The matrices $A\in\R^{n_1\times d}$ and $B\in\R^{n_2\times d}$ hold the points of class $+1$ and class $-1$ as rows, and $e$ is a column of ones.
+
+\section{Abbreviations and symbols}
+\label{sec:symbols}
+\begin{longtable}{@{}p{3.7cm}p{11.3cm}@{}}
 \toprule
 \textbf{Term} & \textbf{Meaning} \\ \midrule
 SVM & Support vector machine: one separating hyperplane with the widest margin \\
@@ -187,51 +248,6 @@ $e$ & Vector of ones of suitable length \\
 \bottomrule
 \end{longtable}
 
-\clearpage
-\pagenumbering{arabic}
-
-%% ================================================================ 1 INTRODUCTION
-\chapter{Introduction}
-\label{ch:intro}
-
-\section{Motivation}
-Real data sets contain wrong labels. A doctor may misread a scan, an annotator may click the wrong class, a sensor may record the wrong state. Label noise of 5--20\% is common in practice \cite{frenay2014}, and it hurts classifiers that put a large penalty on points that lie on the wrong side of the boundary. The least squares twin support vector machine (LSTSVM) \cite{kumar2009} is such a classifier: it is fast, because each of its two hyperplanes is the solution of one small system of linear equations, but its squared loss lets a single far-away mislabelled point pull the hyperplane strongly.
-
-Granular-ball computing \cite{xia2019} offers a way around this. The training set is divided into balls of nearby points that mostly share one label, and the classifier is trained on the balls. A few wrong labels inside a big ball are outvoted by the majority. GBLSTSVM \cite{tanveer2024gblstsvm} applies this idea to LSTSVM, and reports that it is both more accurate and faster than LSTSVM, also under label noise. Its ball generation contains one further noise-handling step: every ball that ends up with a single point is deleted, because a point that cannot be grouped with points of its own label is probably mislabelled.
-
-A fuzzy support vector machine \cite{lin2002} takes a softer approach: instead of deleting doubtful training points, it gives every point a weight (a \emph{membership}) between 0 and 1, and a point with a low weight has little influence on the solution. The project started from the question whether such a weight can improve GBLSTSVM.
-
-\section{Problem statement and objectives}
-The goal set at the start of the project was:
-\begin{quote}
-\emph{Find a fuzzy membership function that is new or has not been used before in GBLSTSVM and that improves its performance, and write a research paper about it.}
-\end{quote}
-This was refined into the following objectives.
-\begin{enumerate}
-\item Re-implement GBLSTSVM and its baselines in Python and set up a fair, repeatable evaluation with label noise.
-\item Understand where GBLSTSVM loses information or accuracy, in particular what the deletion of single-point balls does under label noise.
-\item Design and test fuzzy memberships for granular balls, check them against the literature for novelty, and keep a record of every idea, including the ones that failed.
-\item Build a fuzzy GBLSTSVM around the best membership, compare it with the models of the GBLSTSVM paper in the same experimental style, and write it up as a paper.
-\end{enumerate}
-
-\section{Contributions}
-\begin{enumerate}
-\item \textbf{The deletion step removes much of the boundary.} We measure for the first time what GBLSTSVM's deletion of single-point balls removes: 82--88\% of the mislabelled points, but also 41--60\% of the correctly labelled points and 61--69\% of the correct minority-class points at 10--30\% label noise (\cref{ch:deletion}).
-\item \textbf{Which memberships detect label noise.} Twelve ball memberships were tested as detectors of mislabelled points. Only memberships based on the labels of neighbouring balls work; centre distance, entropy, density, overlap, residuals and Gaussian-mixture posteriors do not (\cref{ch:journey,ch:deletion}).
-\item \textbf{A radius-aware fuzzy membership and \RF{}.} A new membership for granular balls that combines a surface-gap neighbourhood with a size- and gap-weighted vote, and the first fuzzy GBLSTSVM built on it (\cref{ch:method}).
-\item \textbf{A large comparison under two protocols.} Seven models, 35 datasets, six noise levels, linear and Gaussian kernels and large synthetic data, reported both with test-set tuning (as in several published granular-ball papers) and with cross-validation (\cref{ch:setup,ch:results}).
-\item \textbf{The protocol changes the verdict.} Under test-set tuning GBLSTSVM ranks above SVM, TSVM and LSTSVM; under cross-validation on the same splits it ranks below all three (\cref{ch:discussion}).
-\item \textbf{A second, simpler model.} \NAF{}, the plain neighbour-agreement weight on the original GBLSTSVM, studied in a second paper with its own experiments (\cref{ch:naf}).
-\end{enumerate}
-
-\section{Organisation of the report}
-\Cref{ch:background} explains the models this work builds on, with their formulas. \Cref{ch:literature} reviews the literature on fuzzy granular-ball classifiers and states what is new. \Cref{ch:journey} describes the project in the order it happened, including the ideas that did not work. \Cref{ch:deletion} analyses the deletion step. \Cref{ch:method} presents \RF{}, \cref{ch:setup} the experimental setup and \cref{ch:results} the results. \Cref{ch:naf} covers the second model, \NAF{}. \Cref{ch:discussion} discusses the findings and limitations, and \cref{ch:conclusion} concludes. The appendices list the datasets, per-dataset results and the code.
-
-%% ================================================================ 2 BACKGROUND
-\chapter{Background}
-\label{ch:background}
-
-Throughout the report the training set is $T=\{(x_i,y_i)\}_{i=1}^{n}$ with $x_i\in\R^{d}$ and $y_i\in\{+1,-1\}$. The matrices $A\in\R^{n_1\times d}$ and $B\in\R^{n_2\times d}$ hold the points of class $+1$ and class $-1$ as rows, and $e$ is a column of ones.
 
 \section{Support vector machine}
 The SVM \cite{cortes1995} looks for one hyperplane $w^{\top}x+b=0$ with the widest possible empty band (margin) between the classes:
@@ -326,14 +342,14 @@ A point with $s_i$ close to 0 may lie on the wrong side at almost no cost, so do
 
 \paragraph{Statistical tests.} Following Dem\v{s}ar \cite{demsar2006}, models are compared by their average rank over datasets (1 = best), by the Friedman test (are all models equally good?) and, for one model against another, by the Wilcoxon signed-rank test over datasets and the count of wins, ties and losses (W--T--L).
 
-%% ================================================================ 3 LITERATURE
-\chapter{Literature Review and Novelty}
+%% ---------------- 2.x literature review
+\section{Literature review and novelty}
 \label{ch:literature}
 
-\section{Granular-ball classifiers}
+\subsection{Granular-ball classifiers}
 Granular-ball computing was introduced by Xia et al.\ \cite{xia2019} as a coarse-to-fine representation of data for efficient and robust classification. It has since been combined with the SVM (GBSVM, \cite{xia2022gbsvm}), the twin SVM (GBTSVM, \cite{quadir2024gbtsvm}) and the LSTSVM (GBLSTSVM and LS-GBLSTSVM, \cite{tanveer2024gblstsvm}). The GBLSTSVM paper, the paper this project follows, compares its two models with SVM, TSVM, GBSVM and LSTSVM on 34 UCI/KEEL datasets with 0--20\% label noise and on NDC data of up to 5 million points, and reports that the granular-ball models are the most accurate and among the fastest.
 
-\section{Fuzzy granular-ball classifiers}
+\subsection{Fuzzy granular-ball classifiers}
 \Cref{tab:lit} summarises the fuzzy granular-ball classifiers found in the literature search. All of them compute the membership of a ball from properties of the ball itself (distance of its centre to its class centre, purity, radius, density). Only the granular-ball fuzzy RVFL network (SDAP-GBRVFL) \cite{quadir2026gbfrvfl} also looks at the neighbouring balls, through an unweighted count of the $k$ nearest balls with a different label, used inside a random vector functional link network rather than an SVM. The surface gap between two balls, $\lVert c_i-c_j\rVert-r_i-r_j$, has been used as a similarity for merging balls in clustering (GBCT, \cite{xia2024gbct}).
 
 \begin{table}[!htbp]
@@ -357,7 +373,7 @@ GBCT \cite{xia2024gbct} & (clustering) surface gap between balls as similarity &
 \end{tabularx}
 \end{table}
 
-\section{What is new in this work}
+\subsection{What is new in this work}
 The literature search was repeated whenever a new membership looked promising, and it changed the direction of the project twice (\cref{ch:journey}).
 \begin{itemize}
 \item The plain neighbour-agreement weight (called T7 during the project and \NAF{}'s membership) is \emph{not} new: SDAP-GBRVFL uses the same count as a non-membership, and on single points it is the fuzzy $k$-NN membership of Keller et al.\ \cite{keller1985}. What is new about \NAF{} is its use in GBLSTSVM with all single-point balls kept, and the analysis that motivates it.
@@ -365,11 +381,11 @@ The literature search was repeated whenever a new membership looked promising, a
 \item The measurement of what the deletion step removes, the comparison of memberships as noise detectors, and the effect of the tuning protocol on the ranking of granular-ball models were not found in the literature.
 \end{itemize}
 
-%% ================================================================ 4 JOURNEY
-\chapter{Research Journey: What Was Tried and Why}
+%% ================================================================ 3 JOURNEY AND DELETION
+\chapter{Research Journey and the Deletion Step}
 \label{ch:journey}
 
-This chapter describes the work in the order it was done, including every direction that was abandoned. The full record, with one slide per experiment, is kept in the progress and post-midsem slide decks.
+This chapter describes the work in the order it was done, including every direction that was abandoned, and then measures what the deletion step of GBLSTSVM removes (\cref{ch:deletion}). The full record, with one slide per experiment, is kept in the progress and post-midsem slide decks.
 
 \section{Phase 0: before the fuzzy study (September 2026)}
 The project began with classifier-guided ball generation (models M0--M3) and a set of hand-made ball weights (class weight, radius, CR, BMRU, overlap, CBCM, IPA, topology) in the research group's code. These gave no consistent improvement and the evaluation was not yet repeatable, so the study was restarted around one clear question: can a fuzzy membership improve GBLSTSVM?
@@ -447,11 +463,11 @@ Relative gap & enemy gap / (enemy gap + friend gap) & 0.884/0.875/0.841 \\
 \end{enumerate}
 \end{keypoint}
 
-%% ================================================================ 5 DELETION
-\chapter{What the Deletion Step Removes}
+%% ---------------- 3.x deletion analysis
+\section{What the deletion step removes}
 \label{ch:deletion}
 
-\section{Why single-point balls appear}
+\subsection{Why single-point balls appear}
 Splitting stops when a ball is pure. A mislabelled point sits among points of the other class, so $k$-means splitting eventually isolates it in a ball of its own. A correctly labelled point near the class boundary is also surrounded by points of the other class, and it is isolated in the same way. Deleting every single-point ball cannot tell the two cases apart. \Cref{fig:concept}(b) shows this on a toy example: of the 73 single-point balls, 25 hold a flipped label and 48 hold a correct one, most of them along the boundary.
 
 \begin{figure}[!htbp]
@@ -461,7 +477,7 @@ Splitting stops when a ball is pure. A mislabelled point sits among points of th
 \label{fig:concept}
 \end{figure}
 
-\section{Measurement}
+\subsection{Measurement}
 \begin{setup}
 21 UCI/KEEL datasets; stratified 70/30 train/test split, 5 splits (seeds 0--4); features standardised with the mean and standard deviation of the training part. Label noise: 10, 20 or 30\% of the training labels flipped at random, the same share in each class; test labels untouched. Balls: recursive $k$-means splitting with purity threshold 0.985 and $k\in\{2,4,6\}$ clusters per split, on the noisy training part. For each ball we record whether it holds a single point and whether that point's label was flipped. Minority = the smaller class. Numbers are averaged over splits and $k$ within each dataset, then over datasets.
 \end{setup}
@@ -475,7 +491,7 @@ Splitting stops when a ball is pure. A mislabelled point sits among points of th
 \label{fig:deletion}
 \end{figure}
 
-\section{Which membership could replace the deletion?}
+\subsection{Which membership could replace the deletion?}
 A membership can only replace the deletion if it gives low values to mislabelled points. Each candidate was therefore scored as a detector of flipped labels: every training point inherits the membership of its ball (all balls kept), and the AUC is the probability that a flipped point gets a lower membership than a correct point (0.5 = guessing, 1 = perfect).
 
 \begin{setup}
@@ -491,13 +507,18 @@ Same datasets, splits, noise and balls as above, all balls kept. Memberships: ce
 \label{fig:detection}
 \end{figure}
 
-%% ================================================================ 6 METHOD
-\chapter{Proposed Model: RF-GBLSTSVM}
+%% ================================================================ 4 PROPOSED MODELS
+\chapter{Proposed Models and Results}
+\label{ch:proposed}
+
+This chapter presents the two proposed models and their evaluation. \Cref{ch:method} describes \RF{}, \cref{ch:setup} the experimental setup shared by both models, \cref{ch:results} the results of \RF{}, and \cref{ch:naf} the second model, \NAF{}, with its results. Both keep every granular ball and multiply the error of each ball by a fuzzy membership computed from its neighbouring balls; they differ in how the neighbours are found and weighted and in the base model.
+
+\section{First proposed model: RF-GBLSTSVM}
 \label{ch:method}
 
 \RF{} makes three changes to GBLSTSVM: it keeps every ball, it multiplies the error of each ball by a radius-aware fuzzy membership, and it uses the regularisation term of LS-GBLSTSVM.
 
-\section{Radius-aware fuzzy membership}
+\subsection{Radius-aware fuzzy membership}
 Let $\{(c_i,r_i,y_i,n_i)\}_{i=1}^{m}$ be all balls generated from the training set; none is deleted. The \emph{surface gap} between balls $i$ and $j$ is
 \begin{equation}
 g_{ij}=\max\bigl(0,\ \lVert c_i-c_j\rVert-r_i-r_j\bigr),
@@ -538,7 +559,7 @@ where $[\cdot]$ is 1 if the condition holds and 0 otherwise.
 \item A ball deep inside its own class has only agreeing neighbours and weight 1.
 \end{itemize}
 
-\section{Linear model}
+\subsection{Linear model}
 Let $C^{+}\in\R^{m_1\times d}$ and $C^{-}\in\R^{m_2\times d}$ hold the centres of the balls with label $+1$ and $-1$, $R^{+}$, $R^{-}$ their radii and $S^{+}=\operatorname{diag}(m_i)_{y_i=+1}$, $S^{-}=\operatorname{diag}(m_i)_{y_i=-1}$ their memberships. The two hyperplanes of \RF{} solve
 \begin{align}
 \min_{w_1,b_1,\xi_1}\ & \frac{c_3}{2}\bigl(\lVert w_1\rVert^{2}+b_1^{2}\bigr)+\frac{1}{2}\lVert C^{+}w_1+eb_1\rVert^{2}+\frac{c_1}{2}\,\xi_1^{\top}S^{-}\xi_1 \nonumber\\
@@ -573,10 +594,10 @@ Both matrices are $(d+1)\times(d+1)$ and positive definite for $c_3,c_4>0$. A ne
 \end{equation}
 For imbalanced data, the entries of the minority class can optionally be multiplied by the ratio of majority to minority points; whether this is done is a hyperparameter for every model.
 
-\section{Gaussian-kernel model}
+\subsection{Gaussian-kernel model}
 For curved boundaries the hyperplanes become kernel surfaces $K(x^{\top},D^{\top})u_l+b_l=0$, where $D=[C^{+};C^{-}]$ holds all ball centres and $K(x,z)=\exp(-\mu\lVert x-z\rVert^{2})$. Because $D$ holds the $m$ ball centres rather than the $n$ points, the kernel matrix is small. The solutions are \eqref{eq:sol1} and \eqref{eq:sol2} with $H=[K(C^{+},D^{\top})\ e]$ and $G=[K(C^{-},D^{\top})\ e]$. The radii and memberships are computed in the input space, as in kernel GBLSTSVM \cite{tanveer2024gblstsvm}.
 
-\section{Algorithm and cost}
+\subsection{Algorithm and cost}
 \begin{algorithm}[!htbp]
 \caption{Training of \RF{}}
 \label{alg:rf}
@@ -595,17 +616,17 @@ For curved boundaries the hyperplanes become kernel surfaces $K(x^{\top},D^{\top
 
 With $m$ balls in $d$ dimensions, the gaps cost $O(m^{2}d)$ time and the neighbour selection $O(m^{2})$; the linear systems cost $O(md^{2}+d^{3})$, the same as LS-GBLSTSVM, and the kernel model $O(m^{3})$. Because all balls are kept, $m$ is larger than in GBLSTSVM. The quadratic neighbour search is no issue on the benchmark datasets, but it dominates on very large noisy data (\cref{sec:ndc}).
 
-\section{Implementation}
+\subsection{Implementation}
 Everything is implemented in Python (NumPy, SciPy, scikit-learn; cvxpy with the Clarabel solver for GBSVM). The membership is \texttt{membership\_gapvote} in \texttt{fuzzy\_membership.py}; the model is \texttt{LS-keep+gapvote} in \texttt{experiments/run\_baselines.py}. \Cref{app:code} lists the files.
 
-%% ================================================================ 7 SETUP
-\chapter{Experimental Setup}
+%% ================================================================ 4.2 setup
+\section{Experimental setup}
 \label{ch:setup}
 
-\section{Datasets and label noise}
+\subsection{Datasets and label noise}
 Thirty-five binary datasets from the UCI \cite{uci} and KEEL \cite{keel} repositories were used (\cref{tab:datasets} in \cref{app:datasets}); the minority class is the positive class. Each dataset is split at random into 70\% training and 30\% test data, stratified by class, and the features are standardised with the training mean and standard deviation, so no information from the test part leaks into training. Label noise is added by flipping the labels of 5, 10, 15, 20 or 30\% of the training points; test labels are never changed, so the test measures how well a model resists wrong training labels. Every experiment is repeated over 10 random splits (seeds 0--9) for the linear models and 5 for the Gaussian kernel, and all models see the same splits and the same flipped labels.
 
-\section{Models and hyperparameters}
+\subsection{Models and hyperparameters}
 \Cref{tab:hyper} lists every setting, what it means and the values searched.
 
 \begin{table}[!htbp]
@@ -635,7 +656,7 @@ ridge $\delta$ & tiny constant added so the systems always have a solution & $10
 
 This gives 490 combinations per split for GBLSTSVM and LS-GBLSTSVM and 1,960 for \RF{} (4 membership settings $\times$ 490). GBSVM \eqref{eq:gbsvm} is a second-order cone programme; it was solved exactly with an interior-point solver \cite{diamond2016,goulart2024} rather than by particle swarm optimisation as in the original papers.
 
-\section{Tuning protocols, scores and tests}
+\subsection{Tuning protocols, scores and tests}
 Both protocols of \cref{sec:eval-bg} are reported, each clearly labelled.
 \begin{itemize}
 \item \textbf{Test-set tuning} (``published-style''): for each split, the best test score over all combinations. This is how the released GBLSTSVM code and several fuzzy granular-ball papers choose their settings in practice. It shows what a model can reach with ideal settings and is optimistic for every model, more so for models with more settings.
@@ -643,14 +664,14 @@ Both protocols of \cref{sec:eval-bg} are reported, each clearly labelled.
 \end{itemize}
 Scores are ACC and BACC in per cent, averaged over splits and then over datasets. Models are compared by average rank, by the Friedman test with the Iman--Davenport correction \cite{demsar2006,iman1980}, and \RF{} against each baseline by the Wilcoxon signed-rank test and W--T--L counts.
 
-\section{Computing environment}
+\subsection{Computing environment}
 Experiments ran on a 4-core cloud machine; timings for the large-scale test use one CPU thread. All runs are restartable scripts that write one result file per dataset, noise level and split.
 
-%% ================================================================ 8 RESULTS
-\chapter{Results}
+%% ================================================================ 4.3 results
+\section{Results of RF-GBLSTSVM}
 \label{ch:results}
 
-\section{Linear kernel, test-set tuning}
+\subsection{Linear kernel, test-set tuning}
 \begin{setup}
 35 datasets, 10 splits, noise 0--30\%, linear models, all grids of \cref{tab:hyper}. Reported: best test accuracy per split, averaged; average rank over datasets (1 = best). Optimistic for every model.
 \end{setup}
@@ -659,7 +680,7 @@ Experiments ran on a 4-core cloud machine; timings for the large-scale test use 
 \input{tables/rf_lin_oracle_acc}
 \input{tables/rf_lin_oracle_pair}
 
-\section{Linear kernel, cross-validated tuning}
+\subsection{Linear kernel, cross-validated tuning}
 \begin{setup}
 Same runs and grids as the previous section; settings chosen by 5-fold CV on the noisy training part (best mean BACC), one retrain, one test score. Test labels are never used to choose.
 \end{setup}
@@ -681,7 +702,7 @@ All scores are lower than under test-set tuning, by 5 to 20 points for most mode
 \label{fig:noise-linear}
 \end{figure}
 
-\section{Gaussian kernel}
+\subsection{Gaussian kernel}
 \begin{setup}
 35 datasets, 5 splits, noise 0/10/20\%. Kernel $\exp(-\mu\lVert x-z\rVert^{2})$, $\mu=q/d$, $q\in\{0.25,1,4\}$; ball models use the kernel between points and ball centres, memberships computed in the input space; 2, 4 or 6 clusters per split; other grids as in \cref{tab:hyper}. Both protocols.
 \end{setup}
@@ -701,7 +722,7 @@ Under test-set tuning \RF{} is again first at every noise level (91.9, 91.1 and 
 \label{fig:noise-kernel}
 \end{figure}
 
-\section{Large-scale data (NDC)}
+\subsection{Large-scale data (NDC)}
 \label{sec:ndc}
 \begin{setup}
 NDC data from our Python version of the NDC generator \cite{musicant1998} (the original was not available): 100 Gaussian clusters in 32 dimensions, labelled by the side of a random hyperplane, spread set so that a linear model reaches about 83\%. Sizes $10^4$ to $10^6$ points, one 70/30 split, 0\% or 20\% label noise. Settings chosen by 5-fold CV on a random 10,000-point subsample (the same for all models), then one fit on the whole training part. Time = training seconds on one CPU thread, including ball generation and the membership. SVM not run above 100k points (it needs an $n\times n$ matrix).
@@ -717,7 +738,7 @@ All twin models reach 79.8--83.7\% at every size, and 20\% noise does not lower 
 \label{fig:ndc}
 \end{figure}
 
-\section{Ablation: which part does the work?}
+\subsection{Ablation: which part does the work?}
 \begin{setup}
 Same 35 datasets, splits, noise and grids as the linear experiments; each row of \cref{tab:ablation} switches one component on or off. Keep = single-point balls retained; Fuzzy = radius-aware membership ($k\in\{5,10\}$, $\gamma\in\{1,3\}$); Reg.\ = the $c_3$ term of LS-GBLSTSVM. (The row Keep+Fuzzy without Reg.\ predates the tie-break in the neighbour order; about 4\% of its memberships differ.)
 \end{setup}
@@ -725,7 +746,7 @@ Three observations follow from \cref{tab:ablation}. First, keeping the balls wit
 
 \input{tables/rf_ablation}
 
-\section{Sensitivity to $k$ and $\gamma$}
+\subsection{Sensitivity to $k$ and $\gamma$}
 \begin{setup}
 21 datasets, 5 splits, linear \RF{}, CV tuning, noise 0\% and 20\%. Grid $k\in\{3,5,10,15,20\}$ $\times$ $\gamma\in\{0.5,1,2,3,5\}$; for each pair the other settings ($c_1=c_2$, $c_3=c_4$, clusters per split, class weighting) are chosen by 5-fold CV. Reported: mean test BACC.
 \end{setup}
@@ -738,13 +759,13 @@ Over the 25 combinations the BACC varies between 77.7\% and 79.4\% on clean data
 \label{fig:sensitivity}
 \end{figure}
 
-%% ================================================================ 9 NAF
-\chapter{Second Model: NAF-GBLSTSVM}
+%% ================================================================ 4.4 NAF-GBLSTSVM
+\section{Second proposed model: NAF-GBLSTSVM}
 \label{ch:naf}
 
-\NAF{} (neighbour-agreement fuzzy GBLSTSVM) is the simpler model that came out of phase 2 (``keep+T7''). It is written up as a second paper with its own experiments; this chapter summarises it. \RF{} is kept out of \NAF{}'s tables and vice versa, and each paper cites the other.
+\NAF{} (neighbour-agreement fuzzy GBLSTSVM) is the simpler model that came out of phase 2 (``keep+T7''). It is written up as a second paper with its own experiments; this section summarises it. \RF{} is kept out of \NAF{}'s tables and vice versa, and each paper cites the other.
 
-\section{Model}
+\subsection{Model}
 \NAF{} makes two changes to the original GBLSTSVM (without the regulariser): all balls are kept, and the error of each ball is multiplied by the agreement of its neighbours. With $N_k(i)$ the $k$ balls whose \emph{centres} are nearest to $c_i$,
 \begin{equation}
 a_i=\frac{\sum_{j\in N_k(i)} n_j\,[y_j=y_i]}{\sum_{j\in N_k(i)} n_j},\qquad s_i=\max\bigl(a_i^{\gamma},\ 10^{-3}\bigr).
@@ -757,7 +778,7 @@ z_2&=\Bigl(H^{\top}D^{+}S^{+}H+\tfrac{1}{c_2}G^{\top}G+\delta I\Bigr)^{-1}H^{\to
 \end{align}
 with $D^{+}$ the optional minority-class weight and $\delta=10^{-4}$. Compared with \RF{}: neighbours by centre distance instead of surface gap, an unweighted share instead of a gap-weighted vote, and no regulariser. When every point is its own ball, \eqref{eq:naf-agree} is the fuzzy $k$-NN membership \cite{keller1985} (FKNN-LSTSVM).
 
-\section{Results under uniform noise}
+\subsection{Results under uniform noise}
 \begin{setup}
 35 datasets, 10 splits, uniform label noise 0--30\%, linear models, the same six baselines and grids as \cref{ch:setup}; \NAF{} adds $k\in\{5,10\}$, $\gamma\in\{1,3\}$ (1,960 settings per split). Both tuning protocols.
 \end{setup}
@@ -767,10 +788,10 @@ with $D^{+}$ the optional minority-class weight and $\delta=10^{-4}$. Compared w
 \input{tables/naf_uni_cv_acc}
 \input{tables/naf_ablation}
 
-\section{Status of the second paper}
+\subsection{Status of the second paper}
 The draft contains the model, the uniform-noise results under both protocols, the protocol analysis and the ablation. Still running when this report was written: the boundary-targeted noise (flip probability $\propto\exp(-\delta_i/\tau)$, $\delta_i$ = distance to the other class) and class-dependent noise experiments, the deletion and detection analysis on all 35 datasets, the Gaussian kernel and the $k$/$\gamma$ sensitivity for \NAF{}.
 
-%% ================================================================ 10 DISCUSSION
+%% ================================================================ 5 DISCUSSION
 \chapter{Discussion}
 \label{ch:discussion}
 
@@ -804,8 +825,8 @@ GBSVM is the weakest model in our tables under both protocols. With all radii se
 \item The radius-aware membership is a new combination of known parts, not a new idea in fuzzy theory.
 \end{itemize}
 
-%% ================================================================ 11 CONCLUSION
-\chapter{Conclusion and Future Work}
+%% ================================================================ 6 CONCLUSIONS
+\chapter{Conclusions}
 \label{ch:conclusion}
 
 \section{Conclusion}
@@ -827,7 +848,7 @@ The objectives of \cref{ch:intro} were met: a fair test bed was built, the weakn
 \item Choosing target journals for the two papers with the supervisor, completing the author block and the remaining references.
 \end{itemize}
 
-%% ================================================================ REFERENCES
+%% ================================================================ 7 REFERENCES
 \bibliographystyle{ieeetr}
 \bibliography{refs}
 
