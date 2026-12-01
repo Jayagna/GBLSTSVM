@@ -24,11 +24,15 @@ POSTER.mkdir(exist_ok=True)
 # palette shared with the poster (pptx) theme
 DARK, TEAL, ROSE, BLUE, AMBER = "#0E3B43", "#00897B", "#C8435A", "#3A6EA5", "#E08E2B"
 INK, MUTED, GRID = "#1F2A30", "#5B6770", "#D9DEE1"
-OURS = "LS-keep+gapvote"
+PURPLE = "#7B4FA0"
+OURS = "LS-keep+gapvote"          # RF-GBLSTSVM (paper 1)
+NAF = "T7-agree"                  # NAF-GBLSTSVM = keep + neighbour count T7 (paper 2)
 MODELS = ["SVM", "TSVM", "GBSVM", "LSTSVM", "GBLSTSVM", "LS-GBLSTSVM", OURS]
-LABEL = {m: m for m in MODELS} | {OURS: "RF-GBLSTSVM (ours)"}
+MODELS8 = MODELS[:-1] + [NAF, OURS]   # poster: both proposed models
+PROPOSED = (OURS, NAF)
+LABEL = {m: m for m in MODELS} | {OURS: "RF-GBLSTSVM (ours)", NAF: "NAF-GBLSTSVM (ours)"}
 MCOL = {"SVM": "#7A7A7A", "TSVM": "#A47551", "GBSVM": "#B9B23A", "LSTSVM": BLUE, "GBLSTSVM": ROSE,
-        "LS-GBLSTSVM": AMBER, OURS: TEAL}
+        "LS-GBLSTSVM": AMBER, OURS: TEAL, NAF: PURPLE}
 
 
 def style(base):
@@ -172,22 +176,29 @@ def fig_deletion(base, size, out):
     plt.close(fig)
 
 
-def fig_detection(base, size, out):
+def fig_detection(base, size, out, with_naf=False):
     style(base)
     d, probe = diag_data()
-    x = np.arange(3); w = 0.27
+    series = [("auc_T2", "entropy", "#B9B23A", d), ("auc_T1", "centre distance (GBFTSVM)", "#8C979D", d),
+              ("auc_gapvote", "radius-aware vote (ours)", TEAL, probe)]
+    if with_naf:
+        series = series[:2] + [("auc_T7", "neighbour count (NAF, ours)", PURPLE, probe),
+                               ("auc_gapvote", "radius-aware vote (RF, ours)", TEAL, probe)]
+    x = np.arange(3); w = 0.8 / len(series)
     fig, ax = plt.subplots(figsize=size)
-    series = (("auc_T2", "entropy", "#B9B23A", d), ("auc_T1", "centre distance (GBFTSVM)", "#8C979D", d),
-              ("auc_gapvote", "radius-aware vote (ours)", TEAL, probe))
     for i, (k, lab, c, src) in enumerate(series):
-        bars = ax.bar(x + (i - 1) * w, src[k], w * 0.92, label=lab, color=c)
+        bars = ax.bar(x + (i - (len(series) - 1) / 2) * w, src[k], w * 0.92, label=lab, color=c)
         for b_, t in zip(bars, src[k]):
-            ax.text(b_.get_x() + b_.get_width() / 2, t + 0.015, f"{t:.2f}", ha="center", va="bottom", fontsize=base * 0.75)
+            ax.text(b_.get_x() + b_.get_width() / 2, t + 0.015, f"{t:.2f}", ha="center", va="bottom",
+                    fontsize=base * (0.75 if len(series) == 3 else 0.64))
     ax.axhline(0.5, color=INK, lw=1, ls="--")
     ax.set_xticks(x, ["10% noise", "20% noise", "30% noise"])
     ax.set_ylabel("AUC for spotting wrong labels" if base < 20 else "AUC")
     ax.set_ylim(0, 1.08)
-    ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.14), handlelength=1, columnspacing=1)
+    if with_naf:
+        ax.legend(frameon=False, ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0), handlelength=1, columnspacing=1)
+    else:
+        ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.14), handlelength=1, columnspacing=1)
     clean(ax)
     fig.tight_layout()
     fig.savefig(out, bbox_inches="tight", pad_inches=0.05)
@@ -206,9 +217,10 @@ def fig_noise(base, size, out, panels, models=MODELS, legend_out=False):
                 continue
             yv = [float(next(r for r in rows if r["protocol"] == prot and r["metric"] == metric
                              and float(r["noise"]) == n and r["model"] == mdl)["mean"]) for n in noises]
-            ax.plot([100 * n for n in noises], yv, marker="o", ms=base * 0.35 if mdl != OURS else base * 0.5,
-                    lw=base * 0.09 if mdl != OURS else base * 0.22, color=MCOL[mdl], label=LABEL[mdl],
-                    zorder=3 if mdl == OURS else 2)
+            ours = mdl in PROPOSED
+            ax.plot([100 * n for n in noises], yv, marker="o", ms=base * 0.35 if not ours else base * 0.5,
+                    lw=base * 0.09 if not ours else base * 0.22, color=MCOL[mdl], label=LABEL[mdl],
+                    zorder=3 if ours else 2)
         ax.set_title(title, loc="left")
         ax.set_xlabel("label noise (%)")
         ax.set_ylabel("average accuracy (%)" if metric == "accuracy" else "average balanced accuracy (%)")
@@ -224,15 +236,31 @@ def fig_noise(base, size, out, panels, models=MODELS, legend_out=False):
     plt.close(fig)
 
 
-def fig_rankflip(base, size, out):
+def avg_ranks(models, metric="accuracy"):
+    """Average rank (1 = best, ties share the mean rank) among `models`, per protocol and noise level,
+    from the per-dataset scores; same rule as experiments/summarize_paper.py."""
+    from scipy import stats
+    sc = {}
+    for r in read(ROOT / "results" / "paper_tables" / "per_dataset.csv"):
+        if r["metric"] == metric and r["model"] in models:
+            sc[r["protocol"], r["noise"], r["dataset"], r["model"]] = float(r["score"])
+    out = {}
+    for prot in ("oracle", "cv"):
+        for nz in sorted({k[1] for k in sc if k[0] == prot}, key=float):
+            ds = sorted({k[2] for k in sc if k[0] == prot and k[1] == nz})
+            mat = np.array([[sc[prot, nz, d_, m] for m in models] for d_ in ds])
+            rk = np.vstack([stats.rankdata(-np.round(row, 6)) for row in mat]).mean(0)
+            for m, v in zip(models, rk):
+                out[prot, float(nz), m] = float(v)
+    return out
+
+
+def fig_rankflip(base, size, out, models=MODELS):
     """Average rank (accuracy, mean over the six noise levels) under test-set tuning vs CV tuning."""
     style(base)
-    rows = read(ROOT / "results" / "paper_tables" / "summary.csv")
-    rk = {}
-    for prot in ("oracle", "cv"):
-        for mdl in MODELS:
-            v = [float(r["avg_rank"]) for r in rows if r["protocol"] == prot and r["metric"] == "accuracy" and r["model"] == mdl]
-            rk[prot, mdl] = float(np.mean(v))
+    ar = avg_ranks(models)
+    rk = {(p, m): float(np.mean([v for (p_, _, m_), v in ar.items() if p_ == p and m_ == m]))
+          for p in ("oracle", "cv") for m in models}
     def dodge(vals, gap):
         order = sorted(vals, key=lambda k: vals[k])
         pos, last = {}, -1e9
@@ -240,17 +268,20 @@ def fig_rankflip(base, size, out):
             pos[k] = max(vals[k], last + gap)
             last = pos[k]
         return pos
-    la = dodge({m_: rk["oracle", m_] for m_ in MODELS}, 0.28)
-    lb = dodge({m_: rk["cv", m_] for m_ in MODELS}, 0.28)
+    gap = 0.28 if len(models) <= 7 else 0.33
+    la = dodge({m_: rk["oracle", m_] for m_ in models}, gap)
+    lb = dodge({m_: rk["cv", m_] for m_ in models}, gap)
     fig, ax = plt.subplots(figsize=size)
-    for mdl in MODELS:
+    for mdl in models:
         a, b = rk["oracle", mdl], rk["cv", mdl]
-        lw = base * 0.22 if mdl in (OURS, "GBLSTSVM", "SVM", "LSTSVM") else base * 0.08
+        lw = base * 0.22 if mdl in (*PROPOSED, "GBLSTSVM", "SVM", "LSTSVM") else base * 0.08
         ax.plot([0, 1], [a, b], color=MCOL[mdl], lw=lw, marker="o", ms=base * 0.45)
         ax.text(-0.05, la[mdl], f"{LABEL[mdl].replace(' (ours)', '')}  {a:.1f}", ha="right", va="center", fontsize=base * 0.88, color=MCOL[mdl] if mdl != "SVM" else INK)
         ax.text(1.05, lb[mdl], f"{b:.1f}  {LABEL[mdl].replace(' (ours)', '')}", ha="left", va="center", fontsize=base * 0.88, color=MCOL[mdl] if mdl != "SVM" else INK)
     ax.set_xlim(-0.9, 1.9)
-    ax.invert_yaxis()
+    lo = min(min(la.values()), min(lb.values())) - 0.25
+    hi = max(max(la.values()), max(lb.values())) + 0.3
+    ax.set_ylim(hi, lo)   # inverted: rank 1 at the top, room for the lowest label
     ax.set_xticks([0, 1], ["tuned on test set\n(as in GB papers)", "tuned by 5-fold CV\n(honest)"])
     ax.set_yticks([])
     ax.set_ylabel("average rank (1 = best)")
@@ -299,11 +330,19 @@ def main():
     fig_deletion(10, (5.6, 3.4), RF / "deletion.pdf")
     fig_deletion(25, (10.2, 5.3), POSTER / "deletion.png")
     fig_detection(10, (5.6, 3.4), RF / "detection.pdf")
-    fig_detection(25, (10.2, 5.3), POSTER / "detection.png")
-    fig_noise(25, (10.2, 6.5), POSTER / "cv_acc.png", [("cv", "accuracy", "")], legend_out=True)
-    fig_noise(25, (10.2, 7.4), POSTER / "oracle_acc.png", [("oracle", "accuracy", "")], legend_out=True)
+    fig_detection(25, (10.2, 5.6), POSTER / "detection.png", with_naf=True)
+    poster_lines = ["SVM", "LSTSVM", "GBLSTSVM", "LS-GBLSTSVM", NAF, OURS]
+    fig_noise(25, (10.2, 5.7), POSTER / "cv_acc.png", [("cv", "accuracy", "")], models=poster_lines, legend_out=True)
+    fig_noise(25, (10.2, 7.4), POSTER / "oracle_acc.png", [("oracle", "accuracy", "")], models=poster_lines, legend_out=True)
     rk = fig_rankflip(10, (5.8, 3.8), RF / "rankflip.pdf")
-    fig_rankflip(25, (10.2, 6.0), POSTER / "rankflip.png")
+    rk8 = fig_rankflip(25, (10.2, 6.4), POSTER / "rankflip.png", models=MODELS8)
+    # 8-model table for the poster (test-set tuning): mean accuracy and mean rank over 0-30% noise
+    rows = read(ROOT / "results" / "paper_tables" / "summary.csv")
+    print("poster table (oracle acc 0/10/20/30, rank):")
+    for m in MODELS8:
+        acc = [float(next(r["mean"] for r in rows if r["protocol"] == "oracle" and r["metric"] == "accuracy"
+                          and r["model"] == m and float(r["noise"]) == n)) for n in (0, 0.1, 0.2, 0.3)]
+        print(f"  {m:16s}", " ".join(f"{a:.1f}" for a in acc), f"{rk8['oracle', m]:.1f}", f"cv rank {rk8['cv', m]:.2f}")
     fig_gap(24, (8.5, 5.6), POSTER / "gap.png")
     print("concept", info)
     print("ranks", {k: round(v, 2) for k, v in rk.items()})

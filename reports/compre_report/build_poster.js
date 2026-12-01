@@ -17,6 +17,7 @@ const THEME = {
   },
 };
 const HEX = THEME.colors;
+const PURPLE = "7B4FA0";   // NAF-GBLSTSVM (same as make_figs.py)
 
 // PNG size without extra dependencies (IHDR chunk)
 function pngSize(file) {
@@ -73,7 +74,7 @@ async function fixParagraphProps(file) {
   pres.defineLayout({ name: "A0_PORTRAIT", width: 33.11, height: 46.81 });
   pres.layout = "A0_PORTRAIT";
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-  pres.title = "RF-GBLSTSVM compre poster";
+  pres.title = "NAF- and RF-GBLSTSVM compre poster";
   pres.author = "Jayagna Patel";
   const C = pres.SchemeColor;
 
@@ -95,7 +96,7 @@ async function fixParagraphProps(file) {
   });
   const s = pres.addSlide({ masterName: "POSTER" });
 
-  s.addText("RF-GBLSTSVM: a radius-aware fuzzy granular-ball LSTSVM that keeps the class boundary under label noise", { placeholder: "title" });
+  s.addText("Keep every granular ball, weight it by its neighbours: two fuzzy GBLSTSVMs robust to label noise", { placeholder: "title" });
   s.addText([
     { text: "Jayagna Patel", options: { bold: true } },
     { text: " (2023B4A71031P)   ·   Supervisor: " },
@@ -112,15 +113,15 @@ async function fixParagraphProps(file) {
   // ---------------------------------------------------------------- billboard
   s.addShape(pres.shapes.RECTANGLE, { x: 0, y: 4.6, w: W, h: 6.1, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, objectName: "billboard" });
   s.addText([
-    { text: "Don't delete doubtful granular balls, weight them. ", options: { color: C.accent1 } },
-    { text: "A radius-aware vote of the neighbouring balls makes GBLSTSVM the strongest of seven models under heavy label noise." },
-  ], { x: M, y: 4.85, w: W - 2 * M, h: 2.45, fontSize: 56, bold: true, color: C.text2, valign: "middle", margin: 0, isTextBox: true, objectName: "main-finding" });
+    { text: "Don't delete doubtful granular balls, weight them by their neighbours. ", options: { color: C.accent1 } },
+    { text: "Our two fuzzy models rank 1st and 2nd of eight with published-style tuning, and RF-GBLSTSVM stays the best under heavy noise with honest CV." },
+  ], { x: M, y: 4.8, w: W - 2 * M, h: 2.6, fontSize: 50, bold: true, color: C.text2, valign: "middle", margin: 0, isTextBox: true, objectName: "main-finding" });
 
   const stats = [
     ["52%", HEX.accent2, "of the correct training points are deleted by GBLSTSVM at 20% label noise, along with 85% of the wrong ones"],
-    ["0.88", HEX.accent1, "AUC of our weight for spotting wrong labels; the centre-distance weight of fuzzy ball SVMs gets 0.65"],
-    ["#1 of 7", HEX.accent1, "best average rank at every noise level with published-style tuning (linear 0–30%, Gaussian kernel 0–20%)"],
-    ["+2.7", HEX.accent1, "accuracy points over LS-GBLSTSVM at 20% noise with honest 5-fold CV (77.8% vs 75.1%)"],
+    ["0.88", HEX.accent1, "AUC of our weights for spotting wrong labels at 20% noise (RF 0.88, NAF 0.87); the centre-distance weight of fuzzy ball SVMs gets 0.65"],
+    ["1st & 2nd", HEX.accent1, "average rank of RF- and NAF-GBLSTSVM among 8 models at every noise level (0–30%) with published-style tuning"],
+    ["+2.7", HEX.accent1, "accuracy points of RF over LS-GBLSTSVM at 20% noise with honest 5-fold CV (77.8 vs 75.1); NAF: +2.1 over GBLSTSVM"],
   ];
   const SW = (W - 2 * M - 3 * 0.5) / 4;
   stats.forEach(([num, col, lab], i) => {
@@ -203,20 +204,20 @@ async function fixParagraphProps(file) {
   y = bullets([
     "35 UCI/KEEL datasets, stratified 70/30 split, 10 repeats",
     "0–30% of the training labels flipped; test labels clean",
-    "7 models: SVM, TSVM, GBSVM, LSTSVM, GBLSTSVM, LS-GBLSTSVM and ours, same splits",
+    "8 models: SVM, TSVM, GBSVM, LSTSVM, GBLSTSVM, LS-GBLSTSVM and our two, same splits",
     "Settings chosen two ways: best test score (as in GB papers) and 5-fold CV on the training part (honest)",
     "Average accuracy and rank; Friedman and Wilcoxon tests",
-  ], x, y, CW, 4.45, 26);
+  ], x, y, CW, 3.55, 26);
 
-  // research path (bottom of column 1)
+  // what is new (bottom of column 1)
   y += 0.3;
   {
     const bh = BOTTOM - y;
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w: CW, h: bh, rectRadius: 0.15, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, objectName: "path-box" });
-    s.addText("The research path", { x: x + 0.35, y: y + 0.2, w: CW - 0.7, h: 0.65, fontSize: 32, bold: true, color: C.text2, margin: 0, isTextBox: true });
+    s.addText("What is new", { x: x + 0.35, y: y + 0.2, w: CW - 0.7, h: 0.65, fontSize: 32, bold: true, color: C.text2, margin: 0, isTextBox: true });
     bullets([
-      "7 rounds: weights from the ball alone failed; keeping single-point balls and asking the neighbours worked",
-      "The plain neighbour count was already published, so we designed the radius-aware vote",
+      "Known: a neighbour count on granular balls, used as a non-membership in an RVFL network (SDAP-GBRVFL [4])",
+      "New: keeping single-point balls and weighting them by their neighbours in GBLSTSVM (NAF); the radius-aware gap vote (RF)",
     ], x + 0.35, y + 0.95, CW - 0.7, bh - 1.05, 23);
   }
 
@@ -225,29 +226,39 @@ async function fixParagraphProps(file) {
   const W23 = 2 * CW + G;
   y = heading(5, "Our idea: keep every ball, weight it by its neighbours", x, TOP, W23);
   y = figure("concept.png", x, y + 0.1, W23, "Toy example: noisy data, GBLSTSVM deleting single-point balls, our model weighting all balls") + 0.05;
-  y = note("Toy data with 15% of labels flipped. GBLSTSVM deletes 25 wrong labels but also 48 correct points. Ours keeps all 108 balls: single-point balls with a wrong label get a mean weight of 0.18, correct ones 0.64.", x, y, W23, 0.95);
+  y = note("Toy data with 15% of labels flipped. GBLSTSVM deletes 25 wrong labels but also 48 correct points. Ours keeps all 108 balls: with the RF weight, single-point balls with a wrong label get 0.18 on average, correct ones 0.64.", x, y, W23, 0.95);
   const MID = y + 0.45;
 
   // ---------------------------------------------------------------- column 2: the method
-  y = heading(6, "The radius-aware fuzzy weight", x, MID, CW);
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: y + 0.05, w: CW, h: 3.05, rectRadius: 0.12, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, objectName: "formula-box" });
-  s.addText(lines([
-    "g_{ij} = max(0, ‖c_{i} − c_{j}‖ − r_{i} − r_{j})",
-    "v_{ij} = n_{j} · exp(−(g_{ij} / σ_{i})^{2})",
-    "m_{i} = ( Σ v_{ij} [y_{j} = y_{i}] / Σ v_{ij} )^{γ}",
-  ], { fontFace: "Cambria" }), { x: x + 0.35, y: y + 0.2, w: CW - 0.7, h: 2.75, fontSize: 31, color: C.text2, valign: "middle", margin: 0, paraSpaceAfter: 10, isTextBox: true, objectName: "formulas" });
-  y += 3.4;
+  y = heading(6, "Two neighbour weights", x, MID, CW);
+  {
+    const fy = y + 0.05, LBL = 1.25, FS = 28, LH = FS * 1.2 / 72 + 0.1, FBH = 0.25 + 5 * LH + 0.3 + 0.3;
+    s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: fy, w: CW, h: FBH, rectRadius: 0.12, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, objectName: "formula-box" });
+    const group = (label, col, arr, gy, name) => {
+      s.addText(label, { x: x + 0.3, y: gy, w: LBL, h: LH, fontSize: 30, bold: true, color: col, margin: 0, valign: "top", isTextBox: true, objectName: name + "-label" });
+      s.addText(lines(arr, { fontFace: "Cambria" }), { x: x + 0.3 + LBL, y: gy, w: CW - 0.6 - LBL, h: arr.length * LH, fontSize: FS, color: C.text2, valign: "top", margin: 0, paraSpaceAfter: 7, isTextBox: true, objectName: name });
+    };
+    group("NAF", PURPLE, [
+      "a_{i} = Σ_{N(i)} n_{j} [y_{j} = y_{i}] / Σ_{N(i)} n_{j}",
+      "m_{i} = max(a_{i}^{γ}, 10^{−3})",
+    ], fy + 0.25, "naf-formulas");
+    group("RF", HEX.accent1, [
+      "g_{ij} = max(0, ‖c_{i} − c_{j}‖ − r_{i} − r_{j})",
+      "v_{ij} = n_{j} · exp(−(g_{ij} / σ_{i})^{2})",
+      "m_{i} = ( Σ v_{ij} [y_{j} = y_{i}] / Σ v_{ij} )^{γ}",
+    ], fy + 0.25 + 2 * LH + 0.3, "rf-formulas");
+    y = fy + FBH + 0.3;
+  }
   y = bullets([
-    "g_{ij}: gap between ball surfaces, so a big ball that touches ball i is a close neighbour",
-    "neighbours: the k balls with the smallest gap; σ_{i} = gap to the k-th",
-    "v_{ij}: big balls vote louder, touching balls fully, far balls fade",
+    "NAF: N(i) = the k balls with the nearest centres; n_{j} = points in ball j, so big balls count more",
+    "RF: g_{ij} = gap between ball surfaces, so a big ball touching ball i is close; neighbours = k smallest gaps, σ_{i} = the k-th; far balls fade",
     "m_{i} ≈ 0: neighbours disagree, probably a wrong label; m_{i} = 1: all agree",
-    "k ∈ {5, 10}, γ ∈ {1, 3}; over 25 (k, γ) pairs results move < 2.1 points",
-  ], x, y, CW, 3.9, 25);
+    "k ∈ {5, 10}, γ ∈ {1, 3}; over 25 (k, γ) pairs RF moves < 2.1 points",
+  ], x, y, CW, 3.7, 25);
 
   y += 0.35;
-  y = heading(7, "The model: still closed form", x, y, CW);
-  y = body("Built on LS-GBLSTSVM [1]; the weight m_{j} multiplies each ball's error. Line 1:", x, y, CW, 1.0);
+  y = heading(7, "Two models, one closed form", x, y, CW);
+  y = body("The weight m_{j} multiplies each ball's error. Hyperplane 1:", x, y, CW, 0.6);
   s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y: y + 0.05, w: CW, h: 2.65, rectRadius: 0.12, fill: { color: HEX.lt2 }, line: { color: HEX.lt2 }, objectName: "model-box" });
   s.addText(lines([
     "min (c_{3}/2)(‖w_{1}‖^{2} + b_{1}^{2}) + ½‖C^{+}w_{1} + eb_{1}‖^{2} + (c_{1}/2) Σ m_{j} ξ_{j}^{2}",
@@ -255,7 +266,7 @@ async function fixParagraphProps(file) {
     "z_{1} = −(G^{T}S^{−}G + H^{T}H/c_{1} + (c_{3}/c_{1}) I)^{−1} G^{T}S^{−}(e + R^{−})",
   ], { fontFace: "Cambria" }), { x: x + 0.3, y: y + 0.12, w: CW - 0.6, h: 2.5, fontSize: 24, color: C.text2, valign: "middle", margin: 0, paraSpaceAfter: 8, isTextBox: true, objectName: "model-formulas" });
   y += 2.85;
-  y = note("A doubtful ball may sit on the wrong side at almost no cost. With every m_{j} = 1 and single-point balls deleted, this is exactly LS-GBLSTSVM.", x, y, CW, 0.95);
+  y = note("RF: as written, on LS-GBLSTSVM [1]. NAF: c_{3} = 0, the original GBLSTSVM. A doubtful ball may sit on the wrong side at almost no cost; with all m_{j} = 1 and single-point balls deleted, the two reduce to their bases.", x, y, CW, 1.0);
 
   y += 0.35;
   y = heading(8, "Test-set tuning flips rankings", x, y, CW);
@@ -263,39 +274,42 @@ async function fixParagraphProps(file) {
     const room = BOTTOM - y - 1.05;
     const rf = pngSize(FIG("rankflip.png"));
     const rw = Math.min(CW, room * rf.w / rf.h);
-    y = figure("rankflip.png", x + (CW - rw) / 2, y + 0.05, rw, "Slope chart: average rank of seven models with test-set tuning and with CV") + 0.05;
-    note("Tuned on the test set, GBLSTSVM beats SVM, TSVM and LSTSVM; tuned by CV it loses to all three. Ours stays first.", x, y, CW, 0.95);
+    y = figure("rankflip.png", x + (CW - rw) / 2, y + 0.05, rw, "Slope chart: average rank of eight models with test-set tuning and with CV") + 0.05;
+    note("Tuned on the test set, GBLSTSVM and NAF beat SVM, TSVM and LSTSVM; tuned by CV both fall behind all three. RF stays first.", x, y, CW, 0.95);
   }
 
   // ---------------------------------------------------------------- column 3: results
   x = X[2];
-  y = heading(9, "Test-set tuning: ranked 1st", x, MID, CW);
+  y = heading(9, "Test-set tuning: 1st and 2nd", x, MID, CW);
   const rowsT = [
-    ["SVM", "88.5", "87.1", "86.2", "85.4", "5.5"],
-    ["TSVM", "88.6", "88.2", "87.1", "85.3", "4.3"],
-    ["GBSVM", "85.0", "84.9", "84.0", "83.1", "5.5"],
-    ["LSTSVM", "88.2", "87.6", "86.8", "85.3", "5.2"],
-    ["GBLSTSVM", "88.1", "87.9", "87.1", "85.6", "3.7"],
-    ["LS-GBLSTSVM", "89.5", "89.2", "88.7", "87.4", "2.3"],
-    ["RF-GBLSTSVM (ours)", "89.9", "89.5", "89.0", "88.1", "1.5"],
+    // printed by make_figs.py ("poster table"): ranks among these 8 models
+    ["SVM", "88.5", "87.1", "86.2", "85.4", "6.4"],
+    ["TSVM", "88.6", "88.2", "87.1", "85.3", "5.2"],
+    ["GBSVM", "85.0", "84.9", "84.0", "83.1", "6.4"],
+    ["LSTSVM", "88.2", "87.6", "86.8", "85.3", "6.2"],
+    ["GBLSTSVM", "88.1", "87.9", "87.1", "85.6", "4.6"],
+    ["LS-GBLSTSVM", "89.5", "89.2", "88.7", "87.4", "2.9"],
+    ["NAF-GBLSTSVM (ours)", "89.5", "89.2", "88.7", "87.5", "2.5"],
+    ["RF-GBLSTSVM (ours)", "89.9", "89.5", "89.0", "88.1", "1.8"],
   ];
   const hdr = ["Model", "0%", "10%", "20%", "30%", "Rank"].map((t, i) => ({
     text: t, options: { bold: true, color: HEX.lt1, fill: { color: HEX.dk2 }, align: i ? "center" : "left" } }));
   const body8 = rowsT.map((r) => r.map((t, i) => {
-    const ours = r[0].startsWith("RF");
-    return { text: t, options: { bold: ours, color: ours ? HEX.accent1 : HEX.dk1, fill: { color: ours ? HEX.lt2 : "FFFFFF" }, align: i ? "center" : "left" } };
+    const ours = r[0].includes("(ours)");
+    const col = r[0].startsWith("RF") ? HEX.accent1 : r[0].startsWith("NAF") ? PURPLE : HEX.dk1;
+    return { text: t, options: { bold: ours, color: col, fill: { color: ours ? HEX.lt2 : "FFFFFF" }, align: i ? "center" : "left" } };
   }));
   s.addTable([hdr, ...body8], {
-    x, y: y + 0.05, w: CW, colW: [3.5, 1.3, 1.3, 1.3, 1.3, 1.403], rowH: 0.52, fontSize: 24, fontFace: "Calibri",
+    x, y: y + 0.05, w: CW, colW: [3.75, 1.25, 1.25, 1.25, 1.25, 1.353], rowH: 0.52, fontSize: 24, fontFace: "Calibri",
     border: { type: "solid", pt: 0.75, color: "D5E4E1" }, margin: [0.03, 0.1, 0.03, 0.1], valign: "middle", objectName: "oracle-table",
   });
-  y += 0.05 + 8 * 0.52 + 0.2;
-  y = note("Average accuracy (%), linear, 35 datasets × 10 splits, best test score over all settings (as in GB papers); rank = mean over 0–30% noise. Ours beats every model at every level (Wilcoxon p < 0.01). Gaussian kernel: 91.9 / 91.1 / 90.2% at 0/10/20%, also first.", x, y, CW, 1.75);
+  y += 0.05 + (rowsT.length + 1) * 0.52 + 0.2;
+  y = note("Average accuracy (%), linear, 35 datasets × 10 splits, best test score over all settings (as in GB papers); rank among the 8 = mean over 0–30% noise. RF beats every baseline at every level (Wilcoxon p < 0.01); NAF equals LS-GBLSTSVM and is 1.2–1.9 points above GBLSTSVM (p < 0.001). Gaussian kernel, RF: 91.9 / 91.1 / 90.2% at 0/10/20%.", x, y, CW, 1.95);
 
   y += 0.35;
   y = heading(10, "Honest 5-fold CV: best under noise", x, y, CW);
   y = figure("cv_acc.png", x, y + 0.05, CW, "Line chart: average CV accuracy against label noise for six models") + 0.1;
-  y = note("Settings chosen without test labels. From 15% noise ours is the most accurate (20%: 77.8 vs 75.1 LS-GBLSTSVM, 74.4 SVM). On clean data SVM leads (83.2 vs 81.6). GBSVM (68.6 to 52.5) not shown.", x, y, CW, 1.45);
+  y = note("Settings chosen without test labels. From 15% noise RF is the most accurate (20%: 77.8 vs 75.1 LS-GBLSTSVM, 74.4 SVM). NAF is 1.3–3.4 points above GBLSTSVM from 15% noise but below SVM and LS-GBLSTSVM. On clean data SVM leads (83.2). TSVM, GBSVM not shown.", x, y, CW, 1.7);
 
   // take-home box (bottom of column 3)
   y += 0.4;
@@ -304,10 +318,10 @@ async function fixParagraphProps(file) {
   s.addText("Take-home", { x: x + 0.4, y: boxY + 0.25, w: CW - 0.8, h: 0.75, fontSize: 40, bold: true, color: C.background1, margin: 0, isTextBox: true });
   const th = [
     "Deleting single-point balls removes wrong labels and half of the boundary.",
-    "Only neighbour-based weights spot wrong labels.",
-    "RF-GBLSTSVM is 1st of 7 with test-set tuning and the most accurate from 15% noise with honest CV; on clean data SVM still wins.",
+    "Only neighbour-based weights spot wrong labels (AUC 0.87–0.88).",
+    "Proposed: NAF-GBLSTSVM (neighbour count) and RF-GBLSTSVM (radius-aware vote), 2nd and 1st of 8 with test-set tuning.",
+    "Honest CV: RF is the best from 15% noise and NAF beats GBLSTSVM under noise; SVM wins on clean data.",
     "Report granular-ball models with CV: test-set tuning flips the ranking.",
-    "Paper 2, NAF-GBLSTSVM: the plain neighbour count on GBLSTSVM, +1.2 to +1.9 points over it.",
   ];
   const thRuns = [];
   th.forEach((t, i) => thRuns.push({ text: t, options: { bullet: { indent: 22 }, breakLine: i < th.length - 1 } }));
