@@ -56,12 +56,11 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage[nameinlink,capitalise]{cleveref}
 
-% black-and-white print version: every colour is a grey (figures from make_bw_figs.py)
-\definecolor{teal}{gray}{0.3}
-\definecolor{dteal}{gray}{0}
-\definecolor{rose}{gray}{0.45}
-\definecolor{setupbg}{gray}{0.94}
-\definecolor{notebg}{gray}{0.97}
+\definecolor{teal}{HTML}{00897B}
+\definecolor{dteal}{HTML}{0E3B43}
+\definecolor{rose}{HTML}{C8435A}
+\definecolor{setupbg}{HTML}{EEF5F4}
+\definecolor{notebg}{HTML}{FBF1F2}
 
 \titleformat{\chapter}[hang]{\normalfont\sffamily\huge\raggedright}{\chaptertitlename\ \thechapter:}{0.4em}{}
 \titleformat{name=\chapter,numberless}[hang]{\normalfont\sffamily\huge\raggedright}{}{0pt}{}
@@ -251,8 +250,8 @@ A single-point ball has radius zero. \Cref{fig:balls-toy} shows the result on a 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/balls_toy.pdf}
-\caption{Granular balls on a toy data set. Left: the training points. Right: the balls that GBLSTSVM keeps, the single-point balls it deletes (crosses) and the two hyperplanes (solid and dashed lines) trained on the kept balls.}
+\includegraphics[width=0.95\textwidth]{figures/balls_toy.png}
+\caption{Granular balls on a toy data set. Left: the training points. Right: the balls that GBLSTSVM keeps, the single-point balls it deletes (grey crosses) and the two hyperplanes trained on the kept balls.}
 \label{fig:balls-toy}
 \end{figure}
 
@@ -410,7 +409,7 @@ Splitting stops when a ball is pure. A mislabelled point sits among points of th
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/concept.pdf}
-\caption{The idea of this work on a toy data set with 15\% of the labels flipped. (a) Training data; flipped labels circled. (b) GBLSTSVM deletes all single-point balls: most flipped labels go, but so do many correct points near the boundary. (c) \RF{} keeps every ball and gives it the radius-aware weight; light balls have low weight. Class $+1$: dots and solid edges; class $-1$: triangles and dashed or hatched balls. Mean weight of the single-point balls: 0.18 for flipped labels and 0.64 for correct ones.}
+\caption{The idea of this work on a toy data set with 15\% of the labels flipped. (a) Training data; flipped labels circled. (b) GBLSTSVM deletes all single-point balls: most flipped labels go, but so do many correct points near the boundary. (c) \RF{} keeps every ball and gives it the radius-aware weight; faint balls have low weight. Mean weight of the single-point balls: 0.18 for flipped labels and 0.64 for correct ones.}
 \label{fig:concept}
 \end{figure}
 
