@@ -1,0 +1,36 @@
+\begin{table}[!htbp]
+\centering
+\caption{Friedman test over the seven models. $\chi^2_F$ has 6 degrees of freedom; $F_F$ is the Iman--Davenport statistic. Every $p$-value is below $10^{-6}$, so the hypothesis that all models perform equally is rejected in every setting.}
+\label{tab:friedman}
+\small
+\begin{tabular}{lllccc}
+\toprule
+Kernel & Tuning & Score & Noise & $\chi^2_F$ & $F_F$ \\
+\midrule
+Linear & Test-set & ACC & 0\% & 100.26 & 31.07 \\
+Linear & Test-set & ACC & 10\% & 118.31 & 43.87 \\
+Linear & Test-set & ACC & 20\% & 124.88 & 49.88 \\
+Linear & Test-set & BACC & 0\% & 92.58 & 26.81 \\
+Linear & Test-set & BACC & 10\% & 113.19 & 39.75 \\
+Linear & Test-set & BACC & 20\% & 126.50 & 51.51 \\
+Linear & CV & ACC & 0\% & 45.07 & 9.29 \\
+Linear & CV & ACC & 10\% & 52.21 & 11.25 \\
+Linear & CV & ACC & 20\% & 67.50 & 16.10 \\
+Linear & CV & BACC & 0\% & 103.94 & 33.32 \\
+Linear & CV & BACC & 10\% & 67.45 & 16.09 \\
+Linear & CV & BACC & 20\% & 83.63 & 22.50 \\
+Gaussian & Test-set & ACC & 0\% & 118.89 & 44.37 \\
+Gaussian & Test-set & ACC & 10\% & 126.91 & 51.93 \\
+Gaussian & Test-set & ACC & 20\% & 145.02 & 75.88 \\
+Gaussian & Test-set & BACC & 0\% & 129.31 & 54.48 \\
+Gaussian & Test-set & BACC & 10\% & 125.44 & 50.44 \\
+Gaussian & Test-set & BACC & 20\% & 155.91 & 98.00 \\
+Gaussian & CV & ACC & 0\% & 92.27 & 26.65 \\
+Gaussian & CV & ACC & 10\% & 72.21 & 17.82 \\
+Gaussian & CV & ACC & 20\% & 58.55 & 13.14 \\
+Gaussian & CV & BACC & 0\% & 102.37 & 32.34 \\
+Gaussian & CV & BACC & 10\% & 91.39 & 26.20 \\
+Gaussian & CV & BACC & 20\% & 93.76 & 27.42 \\
+\bottomrule
+\end{tabular}
+\end{table}
