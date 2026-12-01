@@ -1,4 +1,4 @@
-// A0 portrait research poster for the CS F266 compre (pptxgenjs, editable in PowerPoint).
+// A0 portrait research poster for the CS F266 end-semester presentation (pptxgenjs, editable in PowerPoint).
 // Build:  NODE_PATH=<dir with pptxgenjs> node build_poster.js [out.pptx]
 // Figures come from make_figs.py (poster_figs/).
 const path = require("path");
@@ -74,7 +74,7 @@ async function fixParagraphProps(file) {
   pres.defineLayout({ name: "A0_PORTRAIT", width: 33.11, height: 46.81 });
   pres.layout = "A0_PORTRAIT";
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
-  pres.title = "NAF- and RF-GBLSTSVM compre poster";
+  pres.title = "NAF- and RF-GBLSTSVM end-semester poster";
   pres.author = "Jayagna Patel";
   const C = pres.SchemeColor;
 
@@ -102,7 +102,7 @@ async function fixParagraphProps(file) {
     { text: " (2023B4A71031P)   ·   Supervisor: " },
     { text: "Dr. Bharat Richhariya", options: { bold: true } },
     { text: "   ·   Department of Computer Sciences, BITS Pilani", options: { breakLine: true } },
-    { text: "CS F266 Study Oriented Project   ·   Compre, December 2026" },
+    { text: "CS F266 Study Oriented Project   ·   End-semester presentation, December 2026" },
   ], { placeholder: "authors" });
 
   // QR code to the repository (top right)
