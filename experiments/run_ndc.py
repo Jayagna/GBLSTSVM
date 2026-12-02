@@ -121,11 +121,41 @@ def pos_w(bs, imb):
     return float(np.sum(bs["counts"][~pos]) / max(np.sum(bs["counts"][pos]), 1e-12))
 
 
-def planes(bs, c1, c2, reg, imb=False, memb=None):
+def gram_parts(Z, w_a, w_b, v, gamma, chunk=50000):
+    """For phi(Z) = [kernel features of Z, 1], chunk by chunk: phi^T diag(w_a) phi, phi^T diag(w_b) phi
+    and phi^T (w_a * v), without holding phi for all rows (it is n x 501, 2.8 GB at 700k samples)."""
+    d = len(KERNEL["anchors"]) + 1
+    Sa, Sb, sv = np.zeros((d, d)), np.zeros((d, d)), np.zeros(d)
+    for i in range(0, len(Z), chunk):
+        F = np.column_stack((kfeat(Z[i:i + chunk], gamma), np.ones(len(Z[i:i + chunk]))))
+        Fa = F.T * w_a[i:i + chunk]
+        Sa += Fa @ F
+        Sb += (F.T * w_b[i:i + chunk]) @ F
+        sv += Fa @ v[i:i + chunk]
+    return Sa, Sb, sv
+
+
+def solve_kernel_planes(A, R_pos, B, R_neg, c1, c2, prox_pos, slack_pos, prox_neg, slack_neg, reg, gamma):
+    """solve_gb_planes on the reduced-kernel features of A and B, with the same equations, but the
+    normal matrices are summed chunk by chunk (memory independent of the number of rows)."""
+    GqG, GpG, Gq_r = gram_parts(B, slack_neg, prox_neg, 1.0 + R_neg, gamma)
+    HqH, HpH, Hq_r = gram_parts(A, slack_pos, prox_pos, 1.0 + R_pos, gamma)
+    reg_I = reg * np.identity(GqG.shape[0])
+    z1 = -np.linalg.solve(GqG + (1.0 / c1) * HpH + reg_I, Gq_r)
+    z2 = np.linalg.solve(HqH + (1.0 / c2) * GpG + reg_I, Hq_r)
+    return z1[:-1].reshape(-1, 1), float(z1[-1]), z2[:-1].reshape(-1, 1), float(z2[-1])
+
+
+def planes(bs, c1, c2, reg, imb=False, memb=None, gamma=None):
+    """Twin LSTSVM-family planes; with gamma, on the reduced-kernel features of the centres
+    (bs then holds the centres in the input space)."""
     pos = bs["labels"] == 1
     neg = ~pos
     m = np.ones(len(pos)) if memb is None else memb
     w1, w2 = np.full(int(pos.sum()), pos_w(bs, imb)), np.ones(int(neg.sum()))
+    if gamma is not None:
+        return solve_kernel_planes(bs["centers"][pos], bs["radii"][pos], bs["centers"][neg], bs["radii"][neg],
+                                   c1, c2, w1, w1 * m[pos], w2, w2 * m[neg], reg, gamma)
     return solve_gb_planes(bs["centers"][pos], bs["radii"][pos], bs["centers"][neg], bs["radii"][neg],
                            c1, c2, w1, w1 * m[pos], w2, w2 * m[neg], reg_term=reg)
 
@@ -152,8 +182,8 @@ def fit(model, train, cfg):
                                      cfg["c1"], cfg["c2"], w_pos=pos_w(s, imb))
         return kpred(lambda X: gb_decision_scores(X, w1, b1, w2, b2), cfg), {}
     if model == "LSTSVM":
-        s = kball(ball_set_from_samples(train), cfg)
-        p = planes(s, cfg["c1"], cfg["c2"], 1e-4, imb)
+        s = ball_set_from_samples(train)
+        p = planes(s, cfg["c1"], cfg["c2"], 1e-4, imb, gamma=cfg.get("gamma"))
         return kpred(lambda X: gb_decision_scores(X, *p), cfg), {}
     if model == "GBSVM":
         bs = kball(balls(train, False, k), cfg)
@@ -163,19 +193,19 @@ def fit(model, train, cfg):
             raise RuntimeError("solver failed")
         return kpred(lambda X: X @ sol[0] + sol[1], cfg), {"balls": len(bs["radii"])}
     if model == "GBLSTSVM":
-        bs = kball(balls(train, False, k), cfg)
-        p = planes(bs, cfg["c1"], cfg["c2"], 1e-4, imb)
+        bs = balls(train, False, k)
+        p = planes(bs, cfg["c1"], cfg["c2"], 1e-4, imb, gamma=cfg.get("gamma"))
         return kpred(lambda X: gb_decision_scores(X, *p), cfg), {"balls": len(bs["radii"])}
     if model == "LS-GBLSTSVM":
-        bs = kball(balls(train, False, k), cfg)
-        p = planes(bs, cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb)
+        bs = balls(train, False, k)
+        p = planes(bs, cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb, gamma=cfg.get("gamma"))
         return kpred(lambda X: gb_decision_scores(X, *p), cfg), {"balls": len(bs["radii"])}
     if model == "RF-GBLSTSVM":
         bs = balls(train, True, k)
         t = time.perf_counter()
         m = membership_gapvote(bs["centers"], bs["radii"], bs["labels"], bs["counts"], tuple(cfg["p"]))
         t_m = time.perf_counter() - t
-        p = planes(kball(bs, cfg), cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb, m)
+        p = planes(bs, cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb, m, gamma=cfg.get("gamma"))
         return kpred(lambda X: gb_decision_scores(X, *p), cfg), {"balls": len(bs["radii"]), "membership_sec": t_m}
     raise ValueError(model)
 
