@@ -204,9 +204,12 @@ def _cfg_from_key(model, key):
     return cfg
 
 
-def tune(train, models, size, seed, folds=5, gammas=(None,)):
+def tune(train, models, size, seed, folds=5, gammas=(None,), cache=None):
     """5-fold CV on a random subsample of `size` training samples (the same for every model), best
-    mean balanced accuracy over run_baselines' grids. Returns {model: (cfg, cv score, seconds)}."""
+    mean balanced accuracy over run_baselines' grids. Returns {model: (cfg, cv score, seconds)}.
+    cache: path prefix; the scores of every (model, fold, kernel width) are saved there, so that a
+    restarted run continues the grid search instead of starting it again. Seconds = sum over parts."""
+    import pickle
     import run_baselines as rb
     from sklearn.model_selection import StratifiedKFold
     if KERNEL["anchors"] is not None:
@@ -223,14 +226,27 @@ def tune(train, models, size, seed, folds=5, gammas=(None,)):
     out = {}
     lim = threadpool_limits(TUNE_THREADS)  # tuning uses all cores; the timed final fit stays on one thread
     for m in models:
-        t = time.perf_counter()
+        secs = 0.0
         cv = {}
-        for tr, va in StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed).split(sub[:, :-1], y):
-            res = rb.all_scores(sub[tr], TUNE_K, [sub[va, :-1]], [RB_NAME[m]], gammas)[RB_NAME[m]]
-            for key, (sc,) in res.items():
-                cv.setdefault(key, []).append(rb.ba_acc(sub[va, -1], sc)[0])
+        splits = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed).split(sub[:, :-1], y)
+        for i, (tr, va) in enumerate(splits):
+            for g in gammas:
+                part = None if cache is None else Path(f"{cache}_{m}_fold{i}_g{g}.pkl")
+                if part is not None and part.exists():
+                    bas, sec = pickle.loads(part.read_bytes())
+                else:
+                    t = time.perf_counter()
+                    res = rb.all_scores(sub[tr], TUNE_K, [sub[va, :-1]], [RB_NAME[m]], (g,))[RB_NAME[m]]
+                    bas = {key: rb.ba_acc(sub[va, -1], sc)[0] for key, (sc,) in res.items()}
+                    sec = time.perf_counter() - t
+                    if part is not None:
+                        part.parent.mkdir(parents=True, exist_ok=True)
+                        part.write_bytes(pickle.dumps((bas, sec)))
+                secs += sec
+                for key, ba in bas.items():
+                    cv.setdefault(key, []).append(ba)
         best = max(sorted(cv, key=str), key=lambda c: np.sum(cv[c]) / folds)
-        out[m] = (cfg_from_key(m, best, train.shape[1] - 1), float(np.sum(cv[best]) / folds), time.perf_counter() - t)
+        out[m] = (cfg_from_key(m, best, train.shape[1] - 1), float(np.sum(cv[best]) / folds), secs)
     lim.restore_original_limits()
     return out
 
@@ -332,7 +348,8 @@ def main():
                         else:  # tuned one model at a time so that a restart loses at most one model
                             import run_baselines as rb
                             cfg, cv, tsec = tune(train, [m], a.tune_size, 0,
-                                                 gammas=tuple(rb.GAMMA_GRID) if a.kernel else (None,))[m]
+                                                 gammas=tuple(rb.GAMMA_GRID) if a.kernel else (None,),
+                                                 cache=out / "tuning_parts" / f"{name}__noise{nz:g}")[m]
                         runs[m] = run_model(m, train, test, cfg, min(a.timeout, 1800) if a.kernel and m == "GBSVM" else a.timeout)
                         runs[m].update({"config": cfg, "cv_balanced_accuracy": cv, "tuning_sec": tsec})
                     r = runs[m]
