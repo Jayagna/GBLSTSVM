@@ -289,6 +289,15 @@ def main():
     out = Path(a.out or ROOT / "results" / ("ndc_kernel" if a.kernel else "ndc"))
     out.mkdir(parents=True, exist_ok=True)
     for name in a.datasets:
+        lock = out / f"{name}.lock"  # so that parallel runs (e.g. one per size) never work on the same set
+        if lock.exists():
+            try:
+                os.kill(int(lock.read_text()), 0)
+                print(f"{name}: another run (pid {lock.read_text()}) is on it, skipped", flush=True)
+                continue
+            except (ProcessLookupError, ValueError):
+                pass
+        lock.write_text(str(os.getpid()))
         data = np.load(ROOT / "Data" / "NDC32" / f"{name}.npy").astype(np.float64)
         train0, test = standardize_train_test(*stratified_train_test_split(data, test_size=0.30, random_state=0))
         for nz in a.noise:
