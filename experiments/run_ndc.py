@@ -295,17 +295,16 @@ def main():
                 todo = [m for m in a.models if m not in runs or runs[m].get("status") == "timeout"]
                 if not todo:
                     continue
-                if proto == "fixed":
-                    cfgs = {m: (dict(FIXED, gamma=1.0 / d) if a.kernel else FIXED, None, 0.0) for m in todo}
-                else:
-                    tunable = [m for m in todo if not (m in ("SVM", "TSVM") and len(train) > a.max_point_n)]
-                    import run_baselines as rb
-                    cfgs = tune(train, tunable, a.tune_size, 0, gammas=tuple(rb.GAMMA_GRID) if a.kernel else (None,))
                 for m in todo:
                     if m in ("SVM", "TSVM") and len(train) > a.max_point_n:
                         runs[m] = {"status": "not run (n x n solver)"}
                     else:
-                        cfg, cv, tsec = cfgs[m]
+                        if proto == "fixed":
+                            cfg, cv, tsec = (dict(FIXED, gamma=1.0 / d) if a.kernel else FIXED), None, 0.0
+                        else:  # tuned one model at a time so that a restart loses at most one model
+                            import run_baselines as rb
+                            cfg, cv, tsec = tune(train, [m], a.tune_size, 0,
+                                                 gammas=tuple(rb.GAMMA_GRID) if a.kernel else (None,))[m]
                         runs[m] = run_model(m, train, test, cfg, a.timeout)
                         runs[m].update({"config": cfg, "cv_balanced_accuracy": cv, "tuning_sec": tsec})
                     r = runs[m]
