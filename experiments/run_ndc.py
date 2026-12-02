@@ -303,12 +303,17 @@ def main():
                 rec.update({"kernel": "gaussian", "anchors": len(KERNEL["anchors"])})
             for proto in a.protocols:
                 runs = rec.setdefault(proto, {})
-                todo = [m for m in a.models if m not in runs or runs[m].get("status") == "timeout"]
+                # a timed-out model is retried on resume, except with the kernel (it would only time out again)
+                todo = [m for m in a.models if m not in runs or (runs[m].get("status") == "timeout" and not a.kernel)]
                 if not todo:
                     continue
                 for m in todo:
                     if m in ("SVM", "TSVM") and len(train) > a.max_point_n:
                         runs[m] = {"status": "not run (n x n solver)"}
+                    elif a.kernel and m == "GBSVM" and proto == "cv":
+                        # GBSVM is a second-order cone program with one cone of the feature dimension per
+                        # ball; with 500 kernel features its 5-fold x 42-setting grid did not finish in 2 h
+                        runs[m] = {"status": "not tuned (cone program too slow with kernel features)"}
                     else:
                         if proto == "fixed":
                             cfg, cv, tsec = (dict(FIXED, gamma=1.0 / d) if a.kernel else FIXED), None, 0.0
@@ -316,7 +321,7 @@ def main():
                             import run_baselines as rb
                             cfg, cv, tsec = tune(train, [m], a.tune_size, 0,
                                                  gammas=tuple(rb.GAMMA_GRID) if a.kernel else (None,))[m]
-                        runs[m] = run_model(m, train, test, cfg, a.timeout)
+                        runs[m] = run_model(m, train, test, cfg, min(a.timeout, 1800) if a.kernel and m == "GBSVM" else a.timeout)
                         runs[m].update({"config": cfg, "cv_balanced_accuracy": cv, "tuning_sec": tsec})
                     r = runs[m]
                     print(f"{name} noise {nz:g} {proto} {m}: " + (f"acc {r['accuracy']:.2f} time {r['train_sec']:.1f}s" if r["status"] == "ok" else r["status"]), flush=True)
