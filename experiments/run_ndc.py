@@ -29,8 +29,8 @@ sample and test point is replaced by its M kernel values exp(-gamma ||x - a||^2)
 Radii, labels and counts stay, and the radius-aware fuzzy weight is computed from the balls in the
 input space, as in run_baselines --kernel. SVM uses libsvm's exact RBF kernel and, like TSVM, is only
 run up to --max-point-n samples. Fixed protocol: gamma = 1 / n_features. CV protocol: gamma chosen with
-the other hyperparameters on the 10k subsample (run_baselines' exact kernel against the ball centres,
-gamma = g / n_features for g in 0.25, 1, 4), then one reduced-kernel fit on the whole training part.
+the other hyperparameters on the 10k subsample (run_baselines' grids with the same reduced kernel,
+gamma = g / n_features for g in 0.25, 1, 4), then one fit on the whole training part.
 Output of --kernel goes to results/ndc_kernel by default.
 
 Data: experiments/ndc.py writes Data/NDC32/NDC32-<size>.npy (32 features, as in the paper).
@@ -209,10 +209,19 @@ def tune(train, models, size, seed, folds=5, gammas=(None,)):
     mean balanced accuracy over run_baselines' grids. Returns {model: (cfg, cv score, seconds)}."""
     import run_baselines as rb
     from sklearn.model_selection import StratifiedKFold
+    if KERNEL["anchors"] is not None:
+        # tune with the same reduced kernel as the final fit (the exact kernel on 8k samples is far too slow)
+        def kmap_reduced(bs, Xs, gamma):
+            if gamma is None or bs is None:
+                return bs, Xs
+            return dict(bs, centers=kfeat(bs["centers"], gamma)), [kfeat(Z, gamma) for Z in Xs]
+        rb.kmap = kmap_reduced
+    from threadpoolctl import threadpool_limits
     rng = np.random.default_rng(seed)
     sub = train[rng.choice(len(train), min(size, len(train)), replace=False)]
     y = sub[:, -1]
     out = {}
+    lim = threadpool_limits(TUNE_THREADS)  # tuning uses all cores; the timed final fit stays on one thread
     for m in models:
         t = time.perf_counter()
         cv = {}
@@ -222,10 +231,12 @@ def tune(train, models, size, seed, folds=5, gammas=(None,)):
                 cv.setdefault(key, []).append(rb.ba_acc(sub[va, -1], sc)[0])
         best = max(sorted(cv, key=str), key=lambda c: np.sum(cv[c]) / folds)
         out[m] = (cfg_from_key(m, best, train.shape[1] - 1), float(np.sum(cv[best]) / folds), time.perf_counter() - t)
+    lim.restore_original_limits()
     return out
 
 
 TUNE_K = [2, 4, 6]
+TUNE_THREADS = int(os.environ.get("NDC_TUNE_THREADS", "4"))
 
 
 def worker(model, train, test, cfg, q):
