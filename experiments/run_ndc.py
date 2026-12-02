@@ -313,7 +313,9 @@ def main():
             for proto in a.protocols:
                 runs = rec.setdefault(proto, {})
                 # a timed-out model is retried on resume, except with the kernel (it would only time out again)
-                todo = [m for m in a.models if m not in runs or (runs[m].get("status") == "timeout" and not a.kernel)]
+                # killed / out-of-memory runs (e.g. several sizes in parallel) are retried as well
+                todo = [m for m in a.models if m not in runs or (runs[m].get("status") == "timeout" and not a.kernel)
+                        or str(runs[m].get("status")).startswith(("killed", "out of memory"))]
                 if not todo:
                     continue
                 for m in todo:
