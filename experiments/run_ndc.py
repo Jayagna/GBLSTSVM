@@ -22,6 +22,17 @@ need the n x n kernel / dual, as in the paper where they ran out of memory from 
 Label noise is a vectorised version of addNoisy.recreat_data (same number of flipped labels per
 class) because the original loops over rows in pandas and does not scale to millions.
 
+Gaussian kernel (--kernel): an exact kernel needs an n x n matrix (10^12 entries at 1m samples), so
+every model except SVM uses a reduced kernel: M anchor points (--anchors, default 500) drawn at random
+from the training samples (seed 0, the same anchors for every model), and every ball centre, training
+sample and test point is replaced by its M kernel values exp(-gamma ||x - a||^2) against the anchors.
+Radii, labels and counts stay, and the radius-aware fuzzy weight is computed from the balls in the
+input space, as in run_baselines --kernel. SVM uses libsvm's exact RBF kernel and, like TSVM, is only
+run up to --max-point-n samples. Fixed protocol: gamma = 1 / n_features. CV protocol: gamma chosen with
+the other hyperparameters on the 10k subsample (run_baselines' exact kernel against the ball centres,
+gamma = g / n_features for g in 0.25, 1, 4), then one reduced-kernel fit on the whole training part.
+Output of --kernel goes to results/ndc_kernel by default.
+
 Data: experiments/ndc.py writes Data/NDC32/NDC32-<size>.npy (32 features, as in the paper).
 Output: results/ndc/<dataset>__noise<n>.json, one record per model.
 """
@@ -55,7 +66,32 @@ from gen_ball import gen_balls  # noqa: E402
 C = 1e-5
 CLUSTERS = 2
 GAP_PARAM = (10, 1.0)
+KERNEL = {"anchors": None}  # set in main() for --kernel, before the model processes are forked
 MODELS = ["SVM", "TSVM", "GBSVM", "LSTSVM", "GBLSTSVM", "LS-GBLSTSVM", "RF-GBLSTSVM"]
+
+
+def kfeat(Z, gamma, chunk=50000):
+    """Reduced Gaussian-kernel features of Z against the anchors, computed in chunks."""
+    A = KERNEL["anchors"]
+    a2 = np.sum(A * A, axis=1)
+    out = np.empty((len(Z), len(A)))
+    for i in range(0, len(Z), chunk):
+        z = Z[i:i + chunk]
+        sq = np.sum(z * z, axis=1)[:, None] + a2[None, :] - 2.0 * (z @ A.T)
+        out[i:i + chunk] = np.exp(-gamma * np.maximum(sq, 0.0))
+    return out
+
+
+def kball(bs, cfg):
+    """Ball set with centres mapped to kernel features (no change for the linear kernel)."""
+    return bs if cfg.get("gamma") is None else dict(bs, centers=kfeat(bs["centers"], cfg["gamma"]))
+
+
+def kpred(f, cfg):
+    """Decision function on raw inputs: maps X to kernel features first when the kernel is on."""
+    if cfg.get("gamma") is None:
+        return f
+    return lambda X: np.concatenate([f(kfeat(X[i:i + 50000], cfg["gamma"])) for i in range(0, len(X), 50000)])
 
 
 def flip_labels(train, frac, seed):
@@ -103,43 +139,44 @@ def fit(model, train, cfg):
     k, imb = cfg["k"], cfg["imb"]
     if model == "SVM":
         from sklearn.svm import SVC
-        clf = SVC(C=cfg["C"], kernel="linear", max_iter=-1, cache_size=2000, class_weight="balanced" if imb else None)
+        kern = {"kernel": "linear"} if cfg.get("gamma") is None else {"kernel": "rbf", "gamma": cfg["gamma"]}
+        clf = SVC(C=cfg["C"], **kern, max_iter=-1, cache_size=2000, class_weight="balanced" if imb else None)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             clf.fit(train[:, :-1], train[:, -1])
         return (lambda X: clf.decision_function(X) * (1.0 if clf.classes_[1] == 1 else -1.0)), {}
     if model == "TSVM":
         from gbftsvm import twin_planes
-        s = ball_set_from_samples(train)
+        s = kball(ball_set_from_samples(train), cfg)
         w1, b1, w2, b2 = twin_planes(s["centers"], s["radii"], s["labels"], np.ones(len(s["labels"])),
                                      cfg["c1"], cfg["c2"], w_pos=pos_w(s, imb))
-        return (lambda X: gb_decision_scores(X, w1, b1, w2, b2)), {}
+        return kpred(lambda X: gb_decision_scores(X, w1, b1, w2, b2), cfg), {}
     if model == "LSTSVM":
-        s = ball_set_from_samples(train)
+        s = kball(ball_set_from_samples(train), cfg)
         p = planes(s, cfg["c1"], cfg["c2"], 1e-4, imb)
-        return (lambda X: gb_decision_scores(X, *p)), {}
+        return kpred(lambda X: gb_decision_scores(X, *p), cfg), {}
     if model == "GBSVM":
-        bs = balls(train, False, k)
+        bs = kball(balls(train, False, k), cfg)
         cost = np.where(bs["labels"] == 1, pos_w(bs, imb), 1.0)
         sol = GBSVMProblem(bs["centers"], bs["radii"], bs["labels"], cost).solve(cfg["C"])
         if sol is None:
             raise RuntimeError("solver failed")
-        return (lambda X: X @ sol[0] + sol[1]), {"balls": len(bs["radii"])}
+        return kpred(lambda X: X @ sol[0] + sol[1], cfg), {"balls": len(bs["radii"])}
     if model == "GBLSTSVM":
-        bs = balls(train, False, k)
+        bs = kball(balls(train, False, k), cfg)
         p = planes(bs, cfg["c1"], cfg["c2"], 1e-4, imb)
-        return (lambda X: gb_decision_scores(X, *p)), {"balls": len(bs["radii"])}
+        return kpred(lambda X: gb_decision_scores(X, *p), cfg), {"balls": len(bs["radii"])}
     if model == "LS-GBLSTSVM":
-        bs = balls(train, False, k)
+        bs = kball(balls(train, False, k), cfg)
         p = planes(bs, cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb)
-        return (lambda X: gb_decision_scores(X, *p)), {"balls": len(bs["radii"])}
+        return kpred(lambda X: gb_decision_scores(X, *p), cfg), {"balls": len(bs["radii"])}
     if model == "RF-GBLSTSVM":
         bs = balls(train, True, k)
         t = time.perf_counter()
         m = membership_gapvote(bs["centers"], bs["radii"], bs["labels"], bs["counts"], tuple(cfg["p"]))
         t_m = time.perf_counter() - t
-        p = planes(bs, cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb, m)
-        return (lambda X: gb_decision_scores(X, *p)), {"balls": len(bs["radii"]), "membership_sec": t_m}
+        p = planes(kball(bs, cfg), cfg["c1"], cfg["c1"], cfg["c3"] / cfg["c1"], imb, m)
+        return kpred(lambda X: gb_decision_scores(X, *p), cfg), {"balls": len(bs["radii"]), "membership_sec": t_m}
     raise ValueError(model)
 
 
@@ -148,7 +185,14 @@ RB_NAME = {"SVM": "SVM", "TSVM": "TSVM", "GBSVM": "GBSVM", "LSTSVM": "LSTSVM", "
            "LS-GBLSTSVM": "LS-GBLSTSVM", "RF-GBLSTSVM": "LS-keep+gapvote"}
 
 
-def cfg_from_key(model, key):
+def cfg_from_key(model, key, d=None):
+    cfg = _cfg_from_key(model, key[:-1] if key and isinstance(key[-1], tuple) and key[-1][:1] == ("g",) else key)
+    if key and isinstance(key[-1], tuple) and key[-1][:1] == ("g",):
+        cfg["gamma"] = key[-1][1] / d
+    return cfg
+
+
+def _cfg_from_key(model, key):
     k, imb = int(key[0]) or CLUSTERS, bool(key[1])
     if model in ("SVM", "GBSVM"):
         return {"k": k, "imb": imb, "C": key[2]}
@@ -160,7 +204,7 @@ def cfg_from_key(model, key):
     return cfg
 
 
-def tune(train, models, size, seed, folds=5):
+def tune(train, models, size, seed, folds=5, gammas=(None,)):
     """5-fold CV on a random subsample of `size` training samples (the same for every model), best
     mean balanced accuracy over run_baselines' grids. Returns {model: (cfg, cv score, seconds)}."""
     import run_baselines as rb
@@ -173,11 +217,11 @@ def tune(train, models, size, seed, folds=5):
         t = time.perf_counter()
         cv = {}
         for tr, va in StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed).split(sub[:, :-1], y):
-            res = rb.all_scores(sub[tr], TUNE_K, [sub[va, :-1]], [RB_NAME[m]])[RB_NAME[m]]
+            res = rb.all_scores(sub[tr], TUNE_K, [sub[va, :-1]], [RB_NAME[m]], gammas)[RB_NAME[m]]
             for key, (sc,) in res.items():
                 cv.setdefault(key, []).append(rb.ba_acc(sub[va, -1], sc)[0])
         best = max(sorted(cv, key=str), key=lambda c: np.sum(cv[c]) / folds)
-        out[m] = (cfg_from_key(m, best), float(np.sum(cv[best]) / folds), time.perf_counter() - t)
+        out[m] = (cfg_from_key(m, best, train.shape[1] - 1), float(np.sum(cv[best]) / folds), time.perf_counter() - t)
     return out
 
 
@@ -227,9 +271,11 @@ def main():
     ap.add_argument("--max-point-n", type=int, default=70000)
     ap.add_argument("--protocols", nargs="+", default=["fixed", "cv"], choices=["fixed", "cv"])
     ap.add_argument("--tune-size", type=int, default=10000)
-    ap.add_argument("--out", default=str(ROOT / "results" / "ndc"))
+    ap.add_argument("--out", default=None, help="default results/ndc, or results/ndc_kernel with --kernel")
+    ap.add_argument("--kernel", action="store_true", help="Gaussian kernel (reduced kernel, see above)")
+    ap.add_argument("--anchors", type=int, default=500)
     a = ap.parse_args()
-    out = Path(a.out)
+    out = Path(a.out or ROOT / "results" / ("ndc_kernel" if a.kernel else "ndc"))
     out.mkdir(parents=True, exist_ok=True)
     for name in a.datasets:
         data = np.load(ROOT / "Data" / "NDC32" / f"{name}.npy").astype(np.float64)
@@ -239,16 +285,22 @@ def main():
             rec = json.loads(f.read_text()) if f.exists() else {"dataset": name, "noise": nz, "n": len(data),
                                                                 "n_train": len(train0)}
             train = flip_labels(train0, nz, 0) if nz > 0 else train0
+            d = train.shape[1] - 1
+            if a.kernel:
+                rng = np.random.default_rng(0)
+                KERNEL["anchors"] = train0[rng.choice(len(train0), min(a.anchors, len(train0)), replace=False), :-1]
+                rec.update({"kernel": "gaussian", "anchors": len(KERNEL["anchors"])})
             for proto in a.protocols:
                 runs = rec.setdefault(proto, {})
                 todo = [m for m in a.models if m not in runs or runs[m].get("status") == "timeout"]
                 if not todo:
                     continue
                 if proto == "fixed":
-                    cfgs = {m: (FIXED, None, 0.0) for m in todo}
+                    cfgs = {m: (dict(FIXED, gamma=1.0 / d) if a.kernel else FIXED, None, 0.0) for m in todo}
                 else:
                     tunable = [m for m in todo if not (m in ("SVM", "TSVM") and len(train) > a.max_point_n)]
-                    cfgs = tune(train, tunable, a.tune_size, 0)
+                    import run_baselines as rb
+                    cfgs = tune(train, tunable, a.tune_size, 0, gammas=tuple(rb.GAMMA_GRID) if a.kernel else (None,))
                 for m in todo:
                     if m in ("SVM", "TSVM") and len(train) > a.max_point_n:
                         runs[m] = {"status": "not run (n x n solver)"}
