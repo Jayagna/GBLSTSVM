@@ -47,6 +47,7 @@ The report's tables and figures come from these summary folders:
 | `results/noise_diagnostics/` | What the deletion step removes, and the AUC of each weight for spotting wrong labels |
 | `results/sensitivity/summary.csv` | The k and gamma sensitivity study |
 | `results/ndc/` | NDC data, 10 thousand to 1 million points |
+| `results/ndc_kernel/` | NDC data with the Gaussian kernel (reduced kernel, 500 anchors), 10 thousand to 1 million points |
 
 ## 3. Install
 
@@ -106,6 +107,9 @@ python run_sensitivity.py --model rf      # or --model naf
 python ndc.py --n 10000 50000 100000 300000 500000 1000000 --out ../Data/NDC32
 python run_ndc.py --datasets NDC32-10k NDC32-50k NDC32-100k NDC32-300k NDC32-500k NDC32-1m
 python summarize_ndc.py
+# Gaussian kernel on NDC (reduced kernel with 500 anchors; resumable, several sizes can run in parallel)
+python run_ndc.py --kernel --datasets NDC32-10k NDC32-50k NDC32-100k NDC32-300k NDC32-500k NDC32-1m
+python summarize_ndc.py --kernel
 ```
 
 ## 6. Settings searched (per split)
