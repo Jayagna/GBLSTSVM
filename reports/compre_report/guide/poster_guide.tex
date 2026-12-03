@@ -1,0 +1,687 @@
+% Poster study guide for the compre presentation (2 December 2026)
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\usepackage[nameinlink,capitalise]{cleveref}
+\usepackage{multicol}
+
+\definecolor{teal}{HTML}{00897B}
+\definecolor{dteal}{HTML}{0E3B43}
+\definecolor{rose}{HTML}{C8435A}
+\definecolor{purp}{HTML}{7B4FA0}
+\definecolor{qbg}{HTML}{EEF5F4}
+\definecolor{sbg}{HTML}{FBF1F2}
+\definecolor{ybg}{HTML}{FFF8E1}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\linespread{1.08}
+\setlist{itemsep=2pt,topsep=3pt}
+
+\titleformat{\section}{\normalfont\Large\bfseries\color{dteal}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{teal}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{dteal}}{}{0em}{}
+\pretocmd{\section}{\needspace{8\baselineskip}}{}{}
+\pretocmd{\subsection}{\needspace{6\baselineskip}}{}{}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{gray}Poster study guide: compre, 2 December 2026}
+\fancyhead[R]{\small\color{gray}Jayagna Patel, CS F266}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\RF}{RF-GBLSTSVM}
+\newcommand{\NAF}{NAF-GBLSTSVM}
+\newcounter{qn}
+\newtcolorbox{qa}[1]{enhanced,breakable,colback=qbg,colframe=teal,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  before upper={\stepcounter{qn}\textbf{\color{dteal}Q\theqn.\ #1}\par\smallskip}}
+\newtcolorbox{say}{enhanced,breakable,colback=sbg,colframe=rose,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries,title={What to say},coltitle=white,colbacktitle=rose}
+\newtcolorbox{nums}{enhanced,breakable,colback=ybg,colframe=orange!70!black,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries,title={Numbers to remember},coltitle=white,colbacktitle=orange!70!black}
+\newtcolorbox{card}[1]{enhanced,breakable,colback=white,colframe=dteal,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries,title={#1},coltitle=white,colbacktitle=dteal}
+
+\begin{document}
+
+%% ------------------------------------------------------------------ title
+\begin{center}
+{\LARGE\bfseries\color{dteal} Poster Study Guide}\\[4pt]
+{\large Keep every granular ball, weight it by its neighbours: two fuzzy GBLSTSVMs robust to label noise}\\[6pt]
+{\normalsize Jayagna Patel (2023B4A71031P) \quad Supervisor: Dr.\ Bharat Richhariya \quad CS F266, compre, 2 December 2026}
+\end{center}
+
+\begin{multicols}{2}
+\centering
+\includegraphics[width=0.97\columnwidth]{figs/poster-1.png}\par
+\columnbreak
+\raggedright
+\textbf{\color{dteal}How to use this guide}
+
+\begin{enumerate}[leftmargin=*]
+\item Learn the \textbf{60-second pitch} (\cref*{sec:pitch}) by heart. It is the answer to ``tell me about your work''.
+\item Read the poster \textbf{panel by panel} (\cref*{sec:panels}). Each panel has what it shows, what to say, the numbers and the questions it invites.
+\item The professor asks about \textbf{variables and hyperparameters}: \cref*{sec:models} has a card for each of the 8 models with every symbol, the grid searched and the values that were chosen.
+\item \Cref*{sec:eval} explains the two tuning protocols, ranks and statistical tests.
+\item \Cref*{sec:qa} has 61 likely cross-questions with short answers.
+\item \Cref*{sec:cheat} is a one-page sheet of numbers for the last look before you go in.
+\end{enumerate}
+
+\textbf{\color{dteal}Reading order of the poster}
+
+Title $\to$ green billboard sentence $\to$ four number cards $\to$ column 1 (panels 1--4: the problem and how we tested) $\to$ ``What is new'' box $\to$ panel 5 (the idea, across columns 2--3) $\to$ column 2 (panels 6--8: the weights, the model, the protocol effect) $\to$ column 3 (panels 9--10: results) $\to$ Take-home.
+
+\textbf{\color{dteal}The one-line story}
+
+GBLSTSVM deletes every ball with a single point. That throws away half of the correct boundary points too. We keep every ball and give it a fuzzy weight from its neighbours' labels. Two models: \NAF{} (neighbour count) and \RF{} (radius-aware vote). With published-style tuning they rank 2nd and 1st of 8. With honest CV, \RF{} is the best model under heavy noise, while SVM still wins on clean data.
+\end{multicols}
+
+\newpage
+\tableofcontents
+\newpage
+
+%% ------------------------------------------------------------------ 1 pitch
+\section{The 60-second pitch}
+\label{sec:pitch}
+\begin{say}
+``My project is about \textbf{GBLSTSVM}, a least squares twin SVM that trains on \textbf{granular balls}, which are small groups of nearby training points, instead of on the points themselves. Before training, GBLSTSVM deletes every ball that holds a single point, because such a point is probably mislabelled.
+
+I measured what this deletion does under label noise (panel 2). At 20\% noise it removes 85\% of the wrong labels, but also 52\% of the correct points, mostly the ones near the class boundary, which are exactly the points that decide where the hyperplanes go.
+
+So the question was: can a \textbf{fuzzy membership} replace the deletion? I tested twelve memberships as detectors of wrong labels (panel 3). Memberships computed from the ball alone fail, because a wrong label alone in its ball looks pure and central. Only the labels of the \textbf{neighbouring balls} reveal it.
+
+From this I built two models that keep every ball and weight it by its neighbours (panels 5--7). \textbf{\NAF{}} uses the size-weighted share of agreeing neighbours on the original GBLSTSVM. \textbf{\RF{}} finds neighbours by the gap between ball surfaces, lets each neighbour vote by its size and closeness, and sits on the regularised LS-GBLSTSVM. Both are still trained by two small linear systems.
+
+I compared 8 models on 35 datasets with 0--30\% label noise under two tuning protocols. With test-set tuning, as in the granular-ball papers, \RF{} is 1st and \NAF{} 2nd at every noise level (panel 9). With honest 5-fold CV, \RF{} is the most accurate model from 15\% noise, while SVM is still best on clean data (panel 10). A side finding: the tuning protocol alone flips the ranking of GBLSTSVM against SVM, TSVM and LSTSVM (panel 8).''
+\end{say}
+
+\textbf{If they cut you short} (15 seconds): ``GBLSTSVM deletes single-point balls; that removes half of the correct boundary points. I keep every ball and weight it by how much its neighbours agree with its label. The radius-aware version, \RF{}, is the best of 8 models under published-style tuning and the best under heavy noise with honest cross-validation.''
+
+%% ------------------------------------------------------------------ 2 panels
+\section{The poster, panel by panel}
+\label{sec:panels}
+
+\subsection{Title, billboard and the four number cards}
+\textbf{Title.} ``Keep every granular ball, weight it by its neighbours: two fuzzy GBLSTSVMs robust to label noise.'' The title is the method in one sentence: \emph{keep} (no deletion) + \emph{weight by neighbours} (fuzzy membership) + \emph{two models} (\NAF{} and \RF{}).
+
+\textbf{Billboard} (the large green sentence). ``Don't delete doubtful granular balls, weight them by their neighbours. Our two fuzzy models rank 1st and 2nd of eight with published-style tuning, and \RF{} stays the best under heavy noise with honest CV.'' ``Published-style tuning'' = hyperparameters chosen by the best test score; ``honest CV'' = chosen by 5-fold cross-validation on the training part only (\cref{sec:eval}).
+
+\textbf{The four number cards.}
+\begin{itemize}
+\item \textbf{52\%}: share of the \emph{correct} training points that GBLSTSVM deletes at 20\% label noise (it also deletes 85\% of the wrong ones). Source: panel 2.
+\item \textbf{0.88}: AUC of our weights for spotting wrong labels at 20\% noise (\RF{} 0.877, \NAF{} 0.868), against 0.65 for the centre-distance weight used by the published fuzzy granular-ball SVMs (GBFSVM, GBFTSVM). Source: panel 3.
+\item \textbf{1st \& 2nd}: average rank of \RF{} (1.8) and \NAF{} (2.5) among the 8 models, test-set tuning, averaged over the six noise levels 0, 5, 10, 15, 20, 30\%. Source: panel 9.
+\item \textbf{+2.7}: accuracy points of \RF{} over LS-GBLSTSVM at 20\% noise with honest CV (77.8 vs 75.1). \NAF{} is +2.1 over GBLSTSVM there (72.6 vs 70.5). Source: panel 10.
+\end{itemize}
+
+\subsection{Panel 1: Background: GBLSTSVM}
+\textbf{What it shows.} How GBLSTSVM works, in four steps:
+\begin{enumerate}
+\item \textbf{Ball generation.} Start with one ball holding the whole training set. If its \emph{purity} (share of the majority label) is below 0.985, split it with $k$-means into a few clusters (2--6 in our runs; called \emph{clusters per split}, the paper's ``num''). Repeat until every ball is at least 98.5\% pure or holds one point.
+\item \textbf{Ball description.} Ball $j$ has centre $c_j$ (mean of its points), radius $r_j$ (\emph{mean} distance of its points to the centre), label $y_j$ (majority label) and size $n_j$ (number of points).
+\item \textbf{Two hyperplanes.} Plane 1 should be close to the balls of class $+1$ and at distance at least $1+r_j$ from every ball of class $-1$, so that the whole ball, not only its centre, clears it. Plane 2 is the mirror image. Each plane is one small $(d+1)\times(d+1)$ linear system.
+\item \textbf{Deletion.} Before training, every ball with a single point is deleted as probable noise (shown in red on the poster).
+\end{enumerate}
+A new point goes to the class of the nearer plane: $\text{class}(x)=\arg\min_{l}|w_l^\top x+b_l|/\lVert w_l\rVert$.
+
+\begin{say}
+``GBLSTSVM replaces the points by balls. Fewer, coarser training items make it faster and smooth out a few wrong labels inside big balls. The key detail for my work is the last step: balls with one point are deleted.''
+\end{say}
+
+\subsection{Panel 2: Deletion throws away the boundary}
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/deletion.png}\end{center}
+\textbf{What it shows.} For each noise level (10, 20, 30\%), the share of training points that end up in single-point balls and are deleted: dark bars = wrong (flipped) labels, red = correct labels, orange = correct points of the minority class.
+
+\textbf{Why it happens.} A wrong label sits among points of the other class, so $k$-means splitting isolates it in its own ball. A correct point near the boundary is also surrounded by the other class and is isolated in exactly the same way. The deletion cannot tell the two apart.
+
+\textbf{Setup} (as printed under the chart). 21 UCI/KEEL datasets, 5 random 70/30 splits, labels flipped at random in the training part only, balls built with 2, 4 or 6 clusters per split, purity 0.985. Numbers are averaged over splits and cluster settings, then datasets.
+
+\begin{nums}
+Deleted at 10 / 20 / 30\% noise: wrong labels 88 / 85 / 82\%; correct labels 41 / 52 / 60\%; correct minority points 61 / 65 / 69\%.
+\end{nums}
+
+\subsection{Panel 3: Neighbours reveal wrong labels}
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/detection.png}\end{center}
+\textbf{What it shows.} How well a membership flags mislabelled points, as AUC. Every training point gets the membership of its ball (all balls kept); AUC is the probability that a randomly chosen \emph{flipped} point gets a \emph{lower} membership than a randomly chosen \emph{correct} point. 0.5 = guessing (dashed line), 1 = perfect.
+
+\textbf{Bars.} Entropy of the neighbourhood (worse than guessing, 0.25--0.29), centre distance as in GBFSVM and GBFTSVM (0.70 / 0.65 / 0.60), neighbour count of \NAF{} (0.885 / 0.868 / 0.821) and radius-aware vote of \RF{} (0.886 / 0.877 / 0.854) at 10 / 20 / 30\% noise.
+
+\textbf{Why ball-only weights fail.} A wrong label alone in its ball has purity 1, entropy 0 and sits exactly at its own centre, so every weight computed from the ball itself says ``trustworthy''. Its neighbours, however, mostly carry the other label.
+
+\textbf{Also tried and failed} (note under the chart, AUC at 20\%): residual from a first fit 0.65, intuitionistic score 0.69, fuzzy-rough (distance to nearest enemy ball) 0.60, Gaussian-mixture soft split 0.39.
+
+\subsection{Panel 4: How we tested}
+\begin{itemize}
+\item 35 UCI/KEEL binary datasets (sizes up to 1,484 points), stratified 70/30 train/test split, 10 random repeats (seeds 0--9). Features standardised with the training mean and standard deviation.
+\item 0, 5, 10, 15, 20 or 30\% of the training labels flipped at random; test labels never changed.
+\item 8 models on the same splits and the same flipped labels: SVM, TSVM, GBSVM, LSTSVM, GBLSTSVM, LS-GBLSTSVM, \NAF{}, \RF{}.
+\item Settings chosen two ways: best test score (as in the GB papers) and 5-fold CV on the training part (honest).
+\item Scores: average accuracy and average rank; Friedman and Wilcoxon tests.
+\end{itemize}
+
+\subsection{The ``What is new'' box}
+\begin{itemize}
+\item \textbf{Known:} a neighbour count on granular balls already exists as a \emph{non-membership} in a random vector functional link network, SDAP-GBRVFL (arXiv 2609.29670). On single points it is the fuzzy $k$-NN membership of Keller et al.\ (1985).
+\item \textbf{New:} (i) keeping single-point balls and weighting them by their neighbours inside GBLSTSVM (\NAF{}); (ii) the radius-aware gap vote (\RF{}), which combines surface-gap neighbours with a size- and gap-weighted vote. Its parts exist separately (surface gaps in GBCT clustering, distance-weighted kNN votes), the combination as a ball membership was not found. (iii) The measurements: what deletion removes, memberships as noise detectors, and the protocol effect.
+\end{itemize}
+\begin{say}
+``I want to be precise about novelty: the plain neighbour count is not new, which is why \NAF{}'s contribution is using it in GBLSTSVM with all balls kept. The radius-aware vote is a new combination of known parts, the same level of novelty as the published fuzzy granular-ball SVMs.''
+\end{say}
+
+\subsection{Panel 5: Our idea: keep every ball, weight it by its neighbours}
+\begin{center}\includegraphics[width=0.95\textwidth]{figs/concept.png}\end{center}
+\textbf{(a)} Toy data with 15\% of the labels flipped (flipped points circled). \textbf{(b)} GBLSTSVM deletes the single-point balls: 25 wrong labels go, but so do 48 correct points, most along the boundary. \textbf{(c)} Ours keeps all 108 balls; faint = low weight. With the \RF{} weight, single-point balls with a wrong label get 0.18 on average, correct ones 0.64.
+
+\subsection{Panel 6: Two neighbour weights}
+\textbf{\color{purp}\NAF{} weight.} $N(i)$ = the $k$ balls whose centres are nearest to $c_i$ (ball $i$ itself excluded).
+\[
+a_i=\frac{\sum_{j\in N(i)} n_j\,[y_j=y_i]}{\sum_{j\in N(i)} n_j},\qquad m_i=\max\bigl(a_i^{\gamma},\,10^{-3}\bigr).
+\]
+\textbf{\color{teal}\RF{} weight.}
+\[
+g_{ij}=\max\bigl(0,\ \lVert c_i-c_j\rVert-r_i-r_j\bigr),\qquad
+v_{ij}=n_j\exp\!\bigl(-(g_{ij}/\sigma_i)^2\bigr),\qquad
+m_i=\max\Bigl(10^{-3},\ \Bigl(\tfrac{\sum_{j} v_{ij}[y_j=y_i]}{\sum_j v_{ij}}\Bigr)^{\gamma}\Bigr),
+\]
+where the sums run over the $k$ balls with the smallest gap (ties broken by centre distance) and $\sigma_i$ is the gap to the $k$-th of them.
+
+\begin{card}{Every symbol in panel 6}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+$i$, $j$ & index of the ball being weighted, index of a neighbour \\
+$c_i$, $r_i$ & centre and radius of ball $i$ (radius = mean distance of its points to the centre) \\
+$n_j$ & number of training points in ball $j$ (big balls are stronger evidence) \\
+$y_j$ & label of ball $j$ ($+1$ or $-1$, the majority label of its points) \\
+$[y_j=y_i]$ & 1 if neighbour $j$ has the same label as ball $i$, else 0 \\
+$N(i)$ & the $k$ neighbours of ball $i$ \\
+$k$ & number of neighbouring balls that vote; grid $\{5,10\}$ \\
+$a_i$ & size-weighted share of agreeing neighbours (\NAF{}) \\
+$g_{ij}$ & surface gap: distance between the ball \emph{surfaces}; 0 if they touch or overlap \\
+$\sigma_i$ & gap to the $k$-th nearest neighbour; a local, automatic scale (no bandwidth to tune) \\
+$v_{ij}$ & vote of neighbour $j$: size times a closeness factor in $(0,1]$ \\
+$\gamma$ & sharpness exponent; grid $\{1,3\}$. $\gamma=3$ pushes mixed neighbourhoods down ($0.5^3=0.125$) \\
+$10^{-3}$ & floor $\epsilon$: no ball is switched off completely, which keeps the linear systems well conditioned \\
+$m_i$ & final fuzzy membership (weight) of ball $i$, in $[10^{-3},1]$ \\
+\end{tabularx}
+\end{card}
+
+\textbf{Worked example} (memorise one). Take $k=5$, $\gamma=1$ and a single-point ball $i$ with label $+1$. Its five neighbours have sizes 12, 8, 1, 6, 3, labels $-,-,+,-,-$ and gaps 0, 0, 0.1, 0.3, 0.5 (so $\sigma_i=0.5$).
+\begin{itemize}
+\item \NAF{}: $a_i = 1/(12+8+1+6+3)=1/30=0.033$.
+\item \RF{}: closeness factors $e^{0}=1,\ 1,\ e^{-0.04}=0.96,\ e^{-0.36}=0.70,\ e^{-1}=0.37$; votes $12, 8, 0.96, 4.19, 1.10$ (sum 26.25); share of $+1$ votes $0.96/26.25=0.037$. Almost certainly mislabelled.
+\item If the size-12 and size-6 neighbours were $+1$ instead: \RF{} $(12+0.96+4.19)/26.25=0.65$, \NAF{} $(12+1+6)/30=0.63$: a boundary point, kept with reduced weight.
+\item A ball deep inside its own class: all neighbours agree, weight 1.
+\end{itemize}
+
+\textbf{The bullets on the poster.} ``Over 25 $(k,\gamma)$ pairs \RF{} moves $<2.1$ points'': the sensitivity test, $k\in\{3,5,10,15,20\}\times\gamma\in\{0.5,1,2,3,5\}$, 21 datasets, CV tuning, balanced accuracy 77.7--79.4\% on clean data and 74.8--76.9\% at 20\% noise.
+
+\subsection{Panel 7: Two models, one closed form}
+Hyperplane 1 of \RF{}:
+\[
+\min_{w_1,b_1,\xi}\ \underbrace{\tfrac{c_3}{2}\bigl(\lVert w_1\rVert^2+b_1^2\bigr)}_{\text{regulariser}}
++\underbrace{\tfrac12\lVert C^{+}w_1+eb_1\rVert^2}_{\text{stay close to class }+1}
++\underbrace{\tfrac{c_1}{2}\sum_j m_j\xi_j^2}_{\text{weighted errors of class }-1}
+\quad\text{s.t.}\quad -(C^{-}w_1+eb_1)+\xi=e+R^{-}.
+\]
+\begin{card}{Every symbol in panel 7}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+$w_1\in\mathbb{R}^d$, $b_1$ & normal vector and offset of hyperplane 1 ($w_1^\top x+b_1=0$); $z_1=[w_1;b_1]$ \\
+$C^{+}$, $C^{-}$ & matrices whose rows are the centres of the class $+1$ / class $-1$ balls \\
+$R^{-}$ & vector of the radii of the class $-1$ balls \\
+$e$ & vector of ones \\
+$\xi$ & error (slack) of each class $-1$ ball: how far it is from the required distance $1+r_j$ \\
+$m_j$ & fuzzy membership of ball $j$; $S^{-}=\mathrm{diag}(m_j)$ for the class $-1$ balls \\
+$c_1$ ($c_2$) & penalty on the errors of plane 1 (plane 2); large = fit the training balls harder \\
+$c_3$ ($c_4$) & regularisation: keeps $w,b$ small (structural risk minimisation) and the system positive definite \\
+$H$, $G$ & $H=[C^{+}\ e]$, $G=[C^{-}\ e]$ \\
+\end{tabularx}
+\end{card}
+\textbf{Solution} (substitute $\xi=Gz_1+e+R^{-}$, set the gradient to zero):
+\[
+z_1=-\Bigl(G^{\top}S^{-}G+\tfrac{1}{c_1}H^{\top}H+\tfrac{c_3}{c_1}I\Bigr)^{-1}G^{\top}S^{-}(e+R^{-}),
+\]
+\[
+z_2=\Bigl(H^{\top}S^{+}H+\tfrac{1}{c_2}G^{\top}G+\tfrac{c_4}{c_2}I\Bigr)^{-1}H^{\top}S^{+}(e+R^{+}).
+\]
+The matrices are $(d+1)\times(d+1)$, so training is two small linear solves.
+\begin{itemize}
+\item \textbf{\RF{}}: exactly this, on LS-GBLSTSVM, with $c_1=c_2$ and $c_3=c_4$ (as in the GBLSTSVM paper for LS-GBLSTSVM).
+\item \textbf{\NAF{}}: $c_3=c_4=0$ (the original GBLSTSVM) plus a tiny fixed ridge $\delta=10^{-4}$ so the inverse always exists; $c_1$ and $c_2$ tuned separately.
+\item \textbf{Reductions:} all $m_j=1$ and single-point balls deleted gives back LS-GBLSTSVM (for \RF{}) and GBLSTSVM (for \NAF{}). All balls of radius 0 with one point each (every point its own ball) gives LSTSVM.
+\end{itemize}
+\begin{say}
+``The weight multiplies each ball's error. A ball whose neighbours disagree with its label can sit on the wrong side of the plane at almost no cost, so it no longer pulls the plane. A ball with weight 1 is treated exactly as in GBLSTSVM.''
+\end{say}
+
+\subsection{Panel 8: Test-set tuning flips rankings}
+\begin{center}\includegraphics[width=0.55\textwidth]{figs/rankflip.png}\end{center}
+\textbf{What it shows.} A slope chart: average rank (1 = best) of the 8 models over 35 datasets and the six noise levels, left with test-set tuning, right with 5-fold CV. Lines that cross = models that swap places.
+
+\begin{nums}
+Average rank, test-set tuning $\to$ CV: \RF{} 1.8 $\to$ 2.8; \NAF{} 2.5 $\to$ 5.0; LS-GBLSTSVM 2.9 $\to$ 3.7; GBLSTSVM 4.6 $\to$ 5.6; TSVM 5.2 $\to$ 4.4; LSTSVM 6.2 $\to$ 4.4; SVM 6.4 $\to$ 3.7; GBSVM 6.4 $\to$ 6.5.
+\end{nums}
+\textbf{Why.} Test-set tuning picks the best of many test scores, which is optimistic, and more optimistic for models with more settings. GBLSTSVM has 490 settings per split (and the clusters-per-split setting changes the training set itself), SVM only 14. On clean data GBLSTSVM gains 9.9 accuracy points from test-set tuning, SVM 5.3. \RF{} has the best average rank under both protocols (1.8 and 2.8).
+
+\subsection{Panel 9: Test-set tuning: 1st and 2nd}
+Average accuracy (\%), linear models, 35 datasets $\times$ 10 splits, best test score over all settings:
+
+\begin{center}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Model & 0\% & 10\% & 20\% & 30\% & Rank (8 models) \\ \midrule
+SVM & 88.5 & 87.1 & 86.2 & 85.4 & 6.4 \\
+TSVM & 88.6 & 88.2 & 87.1 & 85.3 & 5.2 \\
+GBSVM & 85.0 & 84.9 & 84.0 & 83.1 & 6.4 \\
+LSTSVM & 88.2 & 87.6 & 86.8 & 85.3 & 6.2 \\
+GBLSTSVM & 88.1 & 87.9 & 87.1 & 85.6 & 4.6 \\
+LS-GBLSTSVM & 89.5 & 89.2 & 88.7 & 87.4 & 2.9 \\
+\textbf{\color{purp}\NAF{}} & 89.5 & 89.2 & 88.7 & 87.5 & 2.5 \\
+\textbf{\color{teal}\RF{}} & \textbf{89.9} & \textbf{89.5} & \textbf{89.0} & \textbf{88.1} & \textbf{1.8} \\
+\bottomrule
+\end{tabular}
+\end{center}
+The poster shows 0, 10, 20 and 30\%; the 5 and 15\% columns are in the report. \RF{} beats every baseline at every level (Wilcoxon $p<0.01$; e.g.\ at 20\% noise it wins on 35 of 35 datasets against SVM and LSTSVM and on 25 of 35 against LS-GBLSTSVM). \NAF{} equals LS-GBLSTSVM (difference $\le0.05$, $p\ge0.29$) and is 1.2--1.9 points above GBLSTSVM ($p<0.001$). Gaussian kernel, \RF{}: 91.9 / 91.1 / 90.2\% at 0 / 10 / 20\%, first at every level.
+
+\subsection{Panel 10: Honest 5-fold CV: best under noise}
+\begin{center}\includegraphics[width=0.6\textwidth]{figs/cv_acc.png}\end{center}
+\textbf{What it shows.} Average test accuracy against the noise level when the settings are chosen by 5-fold CV on the noisy training part (best mean balanced accuracy), then one refit and one test score. TSVM and GBSVM are left out to keep the chart readable.
+
+\begin{nums}
+CV accuracy at 0 / 10 / 20 / 30\% noise. SVM 83.2 / 77.8 / 74.4 / 72.2. LSTSVM 81.0 / 77.5 / 73.5 / 66.0. GBLSTSVM 78.2 / 76.4 / 70.5 / 64.1. LS-GBLSTSVM 81.4 / 80.0 / 75.1 / 70.0. \NAF{} 79.0 / 76.4 / 72.6 / 67.5. \RF{} 81.6 / 79.7 / 77.8 / 73.9.
+\end{nums}
+\begin{itemize}
+\item From 15\% noise \RF{} is the most accurate (20\%: 77.8 vs 75.1 LS-GBLSTSVM, 74.4 SVM, 73.5 LSTSVM). Against LS-GBLSTSVM: +1.5 / +2.7 / +3.9 points at 15 / 20 / 30\% ($p=0.025$, 0.003, 0.002).
+\item On clean data SVM leads (83.2 vs 81.6, $p=0.004$).
+\item \NAF{} is 1.3 / 2.1 / 3.4 points above GBLSTSVM at 15 / 20 / 30\% but below SVM and LS-GBLSTSVM.
+\end{itemize}
+
+\subsection{Take-home box and footer}
+Five bullets: deletion removes wrong labels and half of the boundary; only neighbour-based weights spot wrong labels (AUC 0.87--0.88); the two proposed models are 2nd and 1st of 8 with test-set tuning; with honest CV \RF{} is best from 15\% noise and \NAF{} beats GBLSTSVM under noise, SVM wins on clean data; report granular-ball models with CV because test-set tuning flips the ranking. Footer: five references (GBLSTSVM paper, granular-ball classifiers, GBFTSVM, SDAP-GBRVFL, LSTSVM) and the QR code to the repository with all code, data and results.
+
+%% ------------------------------------------------------------------ 3 models
+\section{The eight models: variables, hyperparameters and chosen values}
+\label{sec:models}
+
+\subsection{How to answer ``what values did you choose?''}
+\begin{say}
+``I did not fix one value per model. For every dataset, noise level and split, the value was chosen from a grid, in two ways: by 5-fold cross-validation on the training part (the honest protocol), and by the best test score (the published-style protocol). The grids are the same for all models that share a parameter. The only fixed values are the purity threshold 0.985, the ridge $10^{-4}$, the membership floor $10^{-3}$, the 70/30 split and 10 repeats. Across all runs, the values chosen most often by CV were \ldots'' (then quote from \cref{tab:chosen}).
+\end{say}
+The test-set protocol keeps only the best test score per split, not the setting, so the ``chosen values'' below are the CV choices: 35 datasets $\times$ 10 splits $\times$ 6 noise levels = 2,100 choices per model (a few fewer for ball models on splits with too few balls of one class).
+
+\subsection{Settings shared by all models}
+\begin{card}{Shared settings}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}X@{}}
+Split & stratified 70\% train / 30\% test, 10 repeats (seeds 0--9) \\
+Scaling & each feature standardised with the training mean and standard deviation \\
+Label noise & 0, 5, 10, 15, 20, 30\% of the training labels flipped at random; test labels clean \\
+Positive class & the minority class \\
+Class weighting (``imb'') & on/off, tuned for every model. On: the minority class gets weight $w_+=n_{\text{maj}}/n_{\text{min}}$ (counted in points). For twin models it multiplies the minority-class rows in both the proximity and the error terms; for SVM it is \texttt{class\_weight="balanced"} \\
+Ball generation & recursive $k$-means splitting until purity $\ge0.985$ (fixed) or one point; clusters per split 2--6 (linear), 2, 4, 6 (kernel); radius = mean distance to the centre \\
+Single-point balls & deleted in GBSVM, GBLSTSVM, LS-GBLSTSVM; kept in \NAF{} and \RF{} \\
+Ridge $\delta$ & $10^{-4}$ added to the system matrix of LSTSVM, GBLSTSVM and \NAF{} (and TSVM's dual) so it is always invertible \\
+Prediction (twin models) & nearest plane: $\arg\min_l |w_l^\top x+b_l|/\lVert w_l\rVert$ \\
+CV selection score & mean \emph{balanced} accuracy over 5 stratified folds of the noisy training part; ties go to the first setting in a fixed order \\
+\end{tabularx}
+\end{card}
+
+\subsection{Master table of hyperparameters}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}lXr@{}}
+\toprule
+Model & Hyperparameters and grid (linear) & Settings per split \\ \midrule
+SVM & $C\in\{10^{-3},\dots,10^{3}\}$ (7); imb (2) & 14 \\
+TSVM & $C_1,C_2\in\{2^{-5},\dots,2^{5}\}$ (11 each); imb & 242 \\
+GBSVM & $C$ (7); clusters per split $\{2,\dots,6\}$ (5); imb & 70 \\
+LSTSVM & $c_1,c_2\in\{10^{-3},\dots,10^{3}\}$ (7 each); imb & 98 \\
+GBLSTSVM & $c_1,c_2$ (7 each); clusters (5); imb & 490 \\
+LS-GBLSTSVM & $c_1=c_2$ (7); $c_3=c_4$ (7); clusters (5); imb & 490 \\
+\NAF{} & $c_1,c_2$ (7 each); clusters (5); imb; $k\in\{5,10\}$; $\gamma\in\{1,3\}$ & 1,960 \\
+\RF{} & $c_1=c_2$ (7); $c_3=c_4$ (7); clusters (5); imb; $k\in\{5,10\}$; $\gamma\in\{1,3\}$ & 1,960 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Gaussian kernel: every model also tunes the kernel width $\mu=q/d$, $q\in\{0.25,1,4\}$ ($d$ = number of features), and the ball models use 2, 4 or 6 clusters per split (so \RF{} has $392\times3\times3=3{,}528$ settings).
+
+\textbf{Why $10^{-3}$ to $10^{3}$ and not the paper's $10^{-5}$ to $10^{5}$?} Compute: \RF{} already has 1,960 settings $\times$ 5 folds $\times$ 10 splits $\times$ 6 noise levels $\times$ 35 datasets. The same grid is used for every model, so the comparison stays fair.
+
+\subsection{Most frequently chosen values (CV, linear)}
+\begin{table}[h]
+\centering
+\small
+\caption{Values chosen by 5-fold CV, share of the 2,100 choices per model (top values only).}
+\label{tab:chosen}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Model & Most often chosen \\ \midrule
+SVM & $C=0.01$ (30\%), 0.1 (19\%), 1 (15\%); class weighting on (84\%) \\
+TSVM & $C_1=0.5$ (23\%), 0.25 (20\%); $C_2=2^{-5}$ (22\%), 1 (21\%); weighting off (54\%) \\
+GBSVM & $C=1$ (30\%), 10 (24\%); clusters spread evenly (6: 23\%, 2: 22\%); weighting on (81\%) \\
+LSTSVM & $c_1=1$ (41\%), 0.1 (35\%); $c_2=1$ (36\%), 0.1 and 0.001 (23\% each); weighting on (52\%) \\
+GBLSTSVM & $c_1=1$ (27\%), 0.1 (26\%); $c_2=1$ (24\%), 0.001 (21\%); clusters 2 (28\%), 3 (23\%); weighting off (58\%) \\
+LS-GBLSTSVM & $c_1=c_2=0.1$ (25\%), 1 (23\%), 0.001 (21\%); $c_3=c_4=10$ (24\%), 100 (20\%); clusters 2 (29\%), 3 (23\%) \\
+\NAF{} & $c_1=1$ (43\%); $c_2=10$ (28\%), 1 (26\%); clusters 3--6 about evenly; $k=5$ (53\%); $\gamma=3$ (54\%), rising from 45\% on clean data to 61\% at 20\% noise \\
+\RF{} & $c_1=c_2=1$ (25\%), 0.001 (23\%), 0.1 (22\%); $c_3=c_4=100$ (23\%), 10 (22\%), with 1000 most common at 30\% noise; clusters 2--6 about evenly; $k=5$ and 10 equally; $\gamma=1$ (53\%), $\gamma=3$ rising from 38\% clean to 54\% at 30\% noise \\
+Kernel width & $q=0.25$ (the widest kernel) chosen most often by every model (42--74\%) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\textbf{The pattern to mention:} no single value dominates, which is why everything is tuned per dataset. Under more noise the proposed models choose the sharper exponent $\gamma=3$ more often (push doubtful balls further down) and \RF{} chooses stronger regularisation $c_3$.
+
+\subsection{Model cards}
+
+\begin{card}{1. SVM (Cortes and Vapnik, 1995): one hyperplane on the points}
+\[\min_{w,b,\xi}\ \tfrac12\lVert w\rVert^2+C\sum_i\xi_i\quad\text{s.t.}\quad y_i(w^\top x_i+b)\ge1-\xi_i,\ \xi_i\ge0.\]
+\textbf{Variables:} $w,b$ hyperplane; $\xi_i$ how far point $i$ is inside the margin or on the wrong side. \textbf{Hyperparameter:} $C$ = cost of margin errors (small $C$: wide margin, tolerant; large $C$: fit hard). Class weighting. \textbf{Solver:} scikit-learn \texttt{SVC} (libsvm), linear or RBF kernel. \textbf{Prediction:} sign of $w^\top x+b$. \textbf{Cost:} a QP of size $n$.
+\end{card}
+
+\begin{card}{2. TSVM (Jayadeva et al., 2007): two non-parallel planes on the points}
+Plane 1: $\min \tfrac12\lVert Aw_1+eb_1\rVert^2+C_1e^\top\xi$ s.t.\ $-(Bw_1+eb_1)\ge e-\xi,\ \xi\ge0$; plane 2 mirrored with $C_2$. $A$, $B$ = points of class $+1$ / $-1$. \textbf{Hyperparameters:} $C_1$, $C_2\in\{2^{-5},\dots,2^5\}$ (11 values each), class weighting. \textbf{Solver:} each dual QP solved exactly (as a linear-SVM dual with liblinear), ridge $10^{-4}$ inside $(H^\top H+\epsilon I)^{-1}$. \textbf{Cost:} two QPs of the size of one class, about 4$\times$ faster than SVM.
+\end{card}
+
+\begin{card}{3. GBSVM (Xia et al., 2022): SVM on the balls}
+\[\min\ \tfrac12\lVert w\rVert^2+C\sum_j\xi_j\quad\text{s.t.}\quad y_j(w^\top c_j+b)-r_j\lVert w\rVert\ge1-\xi_j,\ \xi_j\ge0.\]
+The $-r_j\lVert w\rVert$ term asks the whole ball to clear the margin. \textbf{Hyperparameters:} $C$, clusters per split, class weighting; single-point balls deleted. \textbf{Solver:} the problem is a second-order cone programme; we solved it exactly with cvxpy + Clarabel. The original papers used particle swarm optimisation. \textbf{Known issue:} the exact optimum is often the trivial $w=0$, so GBSVM scores low in our runs (CV 68.6\% on clean data).
+\end{card}
+
+\begin{card}{4. LSTSVM (Kumar and Gopal, 2009): least squares twin SVM on the points}
+Plane 1: $\min\tfrac12\lVert Aw_1+eb_1\rVert^2+\tfrac{c_1}{2}\lVert\xi\rVert^2$ s.t.\ $-(Bw_1+eb_1)+\xi=e$. Equality constraint and squared error give a closed form: $z_1=-(G^\top G+\tfrac1{c_1}H^\top H+\delta I)^{-1}G^\top e$ with $H=[A\ e]$, $G=[B\ e]$. \textbf{Hyperparameters:} $c_1,c_2$ (7 values each), class weighting; ridge $\delta=10^{-4}$ fixed. \textbf{Weak spot:} a far-away wrong label has a large $\xi_i$ and $\xi_i^2$ pulls the plane hard. \textbf{Cost:} two $(d+1)\times(d+1)$ solves, about 1 s even on $10^6$ points.
+\end{card}
+
+\begin{card}{5. GBLSTSVM (Tanveer et al., 2026): LSTSVM on the balls}
+Plane 1: $\min\tfrac12\lVert C^+w_1+eb_1\rVert^2+\tfrac{c_1}{2}\lVert\xi\rVert^2$ s.t.\ $-(C^-w_1+eb_1)+\xi=e+R^-$. Same closed form with ball centres in $H,G$ and $e+R^-$ on the right. \textbf{Hyperparameters:} $c_1,c_2$, clusters per split (paper: ``num'', number of balls in a split), purity 0.985 (paper: ``pur'', fixed here), class weighting, ridge $10^{-4}$. Single-point balls deleted.
+\end{card}
+
+\begin{card}{6. LS-GBLSTSVM (same paper): GBLSTSVM with a regulariser}
+Adds $\tfrac{c_3}{2}(\lVert w_1\rVert^2+b_1^2)$ (and $c_4$ for plane 2): $z_1=-(G^\top G+\tfrac1{c_1}H^\top H+\tfrac{c_3}{c_1}I)^{-1}G^\top(e+R^-)$. \textbf{Hyperparameters:} $c_1=c_2$, $c_3=c_4$ (tied as in the paper), clusters per split, class weighting. The paper solves it through the dual with SMO; we solve the primal, which has the same optimum. Single-point balls deleted.
+\end{card}
+
+\begin{card}{7. \NAF{} (proposed): GBLSTSVM + all balls kept + neighbour-agreement weight}
+Weight: $a_i$ = size-weighted share of agreeing labels among the $k$ nearest centres; $m_i=\max(a_i^\gamma,10^{-3})$. Planes:
+\[z_1=-\bigl(G^\top S^-G+\tfrac1{c_1}H^\top D^+H+\delta I\bigr)^{-1}G^\top S^-(e+R^-),\]\[z_2=\bigl(H^\top D^+S^+H+\tfrac1{c_2}G^\top G+\delta I\bigr)^{-1}H^\top D^+S^+(e+R^+),\]
+$D^+$ = optional minority-class weight, $\delta=10^{-4}$. \textbf{Hyperparameters:} $c_1,c_2$ (7 each), clusters per split (5), class weighting (2), $k\in\{5,10\}$, $\gamma\in\{1,3\}$. \textbf{Fixed:} floor $10^{-3}$, ridge $10^{-4}$, purity 0.985. No regulariser ($c_3=0$). Internal name in the code: \texttt{T7-agree} (``keep+T7'').
+\end{card}
+
+\begin{card}{8. \RF{} (proposed): LS-GBLSTSVM + all balls kept + radius-aware weight}
+Weight: surface-gap neighbours, vote $v_{ij}=n_j\exp(-(g_{ij}/\sigma_i)^2)$, $m_i=\max(10^{-3},\text{share}^\gamma)$. Planes: \cref{sec:panels}, panel 7. \textbf{Hyperparameters:} $c_1=c_2$ (7), $c_3=c_4$ (7), clusters per split (5), class weighting (2), $k\in\{5,10\}$, $\gamma\in\{1,3\}$. \textbf{Fixed:} floor $10^{-3}$, purity 0.985, ties in the gap order broken by centre distance. The membership is always computed in the input space (also for the kernel model). Internal name: \texttt{LS-keep+gapvote}.
+\end{card}
+
+\subsection{Gaussian kernel and NDC settings}
+\textbf{Gaussian kernel.} $K(x,z)=\exp(-\mu\lVert x-z\rVert^2)$ with $\mu=q/d$, $q\in\{0.25,1,4\}$. In the paper's notation $K=\exp(-\lVert x-z\rVert^2/(2\sigma^2))$, so $\sigma=\sqrt{d/(2q)}$. The twin models replace the centres by kernel features $K(\cdot,D^\top)$ against all ball centres $D$ (all points for TSVM and LSTSVM); the radii and memberships stay in the input space, as in kernel GBLSTSVM. 35 datasets, 5 splits, noise 0/10/20\%.
+
+\textbf{NDC (large scale).} Our Python NDC generator: 100 Gaussian clusters in 32 dimensions, labelled by a random hyperplane, spread so that a linear model reaches about 83\%. Sizes $10^4$ to $10^6$, one 70/30 split, 0 or 20\% noise. Settings chosen by 5-fold CV on a 10,000-point subsample, then one fit on the whole training part. Results: all twin models 79.8--83.7\%; \RF{} within 0.4 points of LS-GBLSTSVM; LSTSVM about 1 s at $10^6$; ball generation 50--300 s; \RF{} 6,858 s at $10^6$/20\% noise because it keeps 489,439 balls (LS-GBLSTSVM 95,483) and its exact neighbour search is $O(m^2)$.
+
+%% ------------------------------------------------------------------ 4 evaluation
+\section{Evaluation: protocols, ranks and tests}
+\label{sec:eval}
+
+\subsection{The two tuning protocols}
+\begin{itemize}
+\item \textbf{Test-set tuning (``published-style'', ``oracle'').} Train every setting on the training part, score each on the test part, report the best. The GBFTSVM paper tunes this way, and so did the GBLSTSVM code this project started from (the GBLSTSVM paper itself states five-fold CV). It uses the test labels to choose, so it is optimistic, and more so for models with more settings. It answers: what can a model reach with ideal settings?
+\item \textbf{CV tuning (honest).} Split the noisy training part into 5 stratified folds, train on 4, score balanced accuracy on the 5th, rotate; pick the setting with the best mean; refit on the whole training part; score once on the test part. Test labels are never used to choose. It answers: what does a user get?
+\end{itemize}
+Both use the same splits and flipped labels, so they pair split by split.
+
+\subsection{Scores}
+\textbf{Accuracy (ACC)} = share of test points classified correctly. \textbf{Balanced accuracy (BACC)} = mean of the two class recalls $\tfrac12(\text{TPR}+\text{TNR})$; a model that always predicts the larger class scores 50\%. CV selects by BACC because many datasets are imbalanced. Scores are averaged over the 10 splits of a dataset first, then over the 35 datasets.
+
+\subsection{Average rank}
+For each dataset, rank the models by their mean score (1 = best; tied models share the mean of their ranks, e.g.\ two models tied for 2nd both get 2.5). Average the ranks over the 35 datasets. The poster's rank column also averages over the six noise levels. Average rank is robust to a few datasets with huge differences, which is why Dem\v{s}ar (2006) recommends it.
+
+\subsection{Statistical tests}
+\textbf{Friedman test} (are all models equally good?). With $N=35$ datasets, $k$ models and average ranks $R_j$:
+\[\chi^2_F=\frac{12N}{k(k+1)}\Bigl[\sum_jR_j^2-\frac{k(k+1)^2}{4}\Bigr],\qquad F_F=\frac{(N-1)\chi^2_F}{N(k-1)-\chi^2_F}\ \ (\text{Iman--Davenport, } F\text{-distributed}).\]
+Example: test-set tuning, clean data, 7 models: $\chi^2_F=100.3$, $F_F=31.1$, $p\approx10^{-26}$. Every setting rejected ``all equal'' ($p<10^{-4}$).
+
+\textbf{Wilcoxon signed-rank test} (is \RF{} better than model X?). Take the 35 per-dataset differences, rank their absolute values, sum the ranks of the positive and of the negative differences; the smaller sum is compared with its distribution under ``no difference''. It uses the size of the differences but is not dominated by one dataset. \textbf{W--T--L} = number of datasets where \RF{} wins, ties, loses.
+
+%% ------------------------------------------------------------------ 5 Q&A
+\section{Cross-questions and answers}
+\label{sec:qa}
+
+\subsection{Basics and granular balls}
+\begin{qa}{What is a granular ball, exactly?}
+A group of nearby training points summarised by four numbers: centre $c_j$ (mean of the points), radius $r_j$ (mean distance of the points to the centre), label $y_j$ (majority label) and size $n_j$. Balls are made by recursive $k$-means splitting until each ball is at least 98.5\% pure.
+\end{qa}
+\begin{qa}{What is purity, and why 0.985?}
+Purity = share of a ball's points that carry its majority label. 0.985 is the value in the released GBLSTSVM code and the top of the paper's sensitivity range $\{0.925,\dots,0.985\}$; we kept it fixed for all ball models so that only our change differs.
+\end{qa}
+\begin{qa}{What is ``clusters per split''? Is it the same $k$ as in the membership?}
+No, they are two different $k$'s. Clusters per split is the $k$ of $k$-means when an impure ball is split (2--6; the paper calls it ``num''). The membership $k$ is the number of neighbouring balls that vote (5 or 10). On the poster the membership one is written $k$.
+\end{qa}
+\begin{qa}{Why is the radius the mean distance and not the maximum?}
+That is the GBLSTSVM definition. The maximum would be set by one outlying point and make balls overlap a lot; the mean describes where most points are.
+\end{qa}
+\begin{qa}{Why does GBLSTSVM delete single-point balls?}
+A point that cannot be grouped with points of its own label is probably mislabelled. Deleting it is a simple noise filter. Our measurement shows it is a coarse filter: at 20\% noise it removes 85\% of the wrong labels but also 52\% of the correct points.
+\end{qa}
+\begin{qa}{Why are correct points deleted at all?}
+A correct point near the boundary is surrounded by points of the other class, so splitting isolates it just like a wrong label. The deletion only sees ``one point in a ball'', not why.
+\end{qa}
+\begin{qa}{Why does losing boundary points matter so much?}
+The hyperplanes are decided by the points near the boundary. Removing them leaves the model with the interiors of the classes, which say little about where to put the separating planes, and it hurts the minority class most (65\% of its correct points are deleted at 20\% noise).
+\end{qa}
+
+\subsection{The memberships}
+\begin{qa}{Why not just keep the single-point balls without any weight?}
+Then the wrong labels come back with full weight. The ablation shows it: adding ``keep'' to LS-GBLSTSVM lowers CV accuracy at 20\% noise from 75.1 to 73.8\%. With the radius-aware weight on top it rises to 77.8\%.
+\end{qa}
+\begin{qa}{How did you decide which membership is good before training models?}
+As a noise detector: every point takes its ball's membership, and AUC measures how often a flipped point gets a lower weight than a correct one. It is cheap, needs no model, and it predicted every later accuracy result.
+\end{qa}
+\begin{qa}{Why do centre-distance and entropy memberships fail?}
+A wrong label alone in its ball is its own centre (distance 0), has purity 1 and entropy 0. Every ball-only measure therefore calls it trustworthy. Entropy is even worse than guessing (AUC 0.25--0.29) because the isolated wrong labels look the most certain.
+\end{qa}
+\begin{qa}{Why the surface gap instead of the centre distance?}
+Balls range from single points to balls covering much of a class. A big ball that touches ball $i$ has a far-away centre, so by centre distance it would not count as a neighbour. The gap measures how far apart the covered regions are.
+\end{qa}
+\begin{qa}{Why weight a neighbour by its size $n_j$?}
+A neighbour summarising many points is more evidence than a single-point ball, which might itself be a wrong label.
+\end{qa}
+\begin{qa}{Why $\exp(-(g/\sigma)^2)$ and why divide by $\sigma_i$?}
+Touching balls ($g=0$) vote fully and the vote fades smoothly with the gap. Dividing by $\sigma_i$, the gap to the $k$-th neighbour, makes it scale-free and adapts to the local density, so there is no bandwidth to tune. It is the Gaussian distance weighting of weighted kNN (Dudani 1976; Hechenbichler and Schliep 2004).
+\end{qa}
+\begin{qa}{What if $\sigma_i=0$, i.e.\ all $k$ neighbours touch ball $i$?}
+Then every gap is 0, every closeness factor is 1 and the vote is the plain size-weighted share. The code adds $10^{-12}$ to $\sigma_i$ to avoid dividing by zero.
+\end{qa}
+\begin{qa}{What does $\gamma$ do? Why only 1 and 3?}
+$m=\text{share}^\gamma$. $\gamma=1$ uses the share as it is; $\gamma=3$ pushes mixed neighbourhoods down (0.5 becomes 0.125) while keeping clear agreement near 1. The sensitivity study over $\gamma\in\{0.5,1,2,3,5\}$ moved BACC by under about 2 points, so the small grid suffices.
+\end{qa}
+\begin{qa}{Why the floor $10^{-3}$?}
+So no ball is switched off completely. With a zero weight a ball disappears from the system, and if many do, the matrix can become ill-conditioned.
+\end{qa}
+\begin{qa}{Is the ball itself counted among its neighbours?}
+No. Its own label would always agree and inflate the weight.
+\end{qa}
+\begin{qa}{How are ties in the gap broken?}
+Several overlapping balls all have gap 0. Ties are broken by centre distance, so the result does not depend on the order of the balls in memory (changed about 4\% of the weights; the benchmark results were re-run with it).
+\end{qa}
+\begin{qa}{Where exactly does the weight enter the model?}
+It multiplies the squared error $\xi_j^2$ of each ball in the problem of the \emph{opposite} class's plane: in plane 1 the class $-1$ balls' errors are weighted by $S^-$, in plane 2 the class $+1$ balls' by $S^+$. That is the fuzzy-SVM convention (Lin and Wang 2002). The proximity term is not weighted in our experiments.
+\end{qa}
+\begin{qa}{Is the membership recomputed during training or fixed?}
+Computed once from the balls before training, then fixed. It does not depend on $c_1,\dots,c_4$, so it is shared across the whole grid.
+\end{qa}
+\begin{qa}{What is the difference between \NAF{} and \RF{}?}
+Three differences. Neighbours: nearest centres (\NAF{}) vs smallest surface gaps (\RF{}). Vote: plain size-weighted count vs size times a closeness factor. Base model: original GBLSTSVM with $c_3=0$ vs LS-GBLSTSVM with the regulariser.
+\end{qa}
+\begin{qa}{Why is \NAF{} on GBLSTSVM and \RF{} on LS-GBLSTSVM?}
+\NAF{} came first, as a direct fix of GBLSTSVM (``keep + neighbour count''). \RF{} came later, and the regulariser gave the biggest CV gain (ablation: about +3 to +7 points). They are written as two separate papers with separate experiments, so each keeps its own base.
+\end{qa}
+\begin{qa}{If you keep all balls, do you lose the speed advantage of balls?}
+Partly. At 20\% noise the kept-ball set is about 72\% as large as the training set (GBLSTSVM keeps 15\%). The linear solve is still $(d+1)\times(d+1)$ and fast; the cost that grows is the $O(m^2)$ neighbour search, which matters only on very large noisy data.
+\end{qa}
+
+\subsection{Models and mathematics}
+\begin{qa}{Derive the closed form for plane 1.}
+Substitute the constraint $\xi=Gz_1+e+R^-$ into the objective: $L(z_1)=\tfrac{c_3}{2}\lVert z_1\rVert^2+\tfrac12\lVert Hz_1\rVert^2+\tfrac{c_1}{2}(Gz_1+e+R^-)^\top S^-(Gz_1+e+R^-)$. $L$ is strictly convex, so set $\nabla L=c_3z_1+H^\top Hz_1+c_1G^\top S^-(Gz_1+e+R^-)=0$, divide by $c_1$ and solve: $z_1=-(G^\top S^-G+\tfrac1{c_1}H^\top H+\tfrac{c_3}{c_1}I)^{-1}G^\top S^-(e+R^-)$.
+\end{qa}
+\begin{qa}{Why $e+R^-$ on the right-hand side?}
+Each ball of the other class must be at distance one \emph{plus its radius} from the plane, so the whole ball, not only its centre, lies beyond the margin.
+\end{qa}
+\begin{qa}{What does the regulariser $c_3$ do?}
+It penalises $\lVert w\rVert^2+b^2$: structural risk minimisation (smaller, smoother planes) and a positive definite system matrix, so the solution always exists and is unique. In our runs it is the component that matters most under CV.
+\end{qa}
+\begin{qa}{Why is $c_1=c_2$ and $c_3=c_4$ in \RF{}?}
+As in the GBLSTSVM paper for LS-GBLSTSVM: it keeps the grid at $7\times7$ instead of $7^4$. \NAF{} and GBLSTSVM tune $c_1$ and $c_2$ separately (no $c_3$).
+\end{qa}
+\begin{qa}{How is a test point classified?}
+Compute its perpendicular distance to both planes, $|w_l^\top x+b_l|/\lVert w_l\rVert$, and assign the class of the nearer plane (plane 1 = class $+1$).
+\end{qa}
+\begin{qa}{What is the computational complexity?}
+Ball generation about $O(nd\omega)$ for $\omega$ splitting rounds (same as GBLSTSVM). Membership: $O(m^2d)$ for the gaps and $O(m^2)$ for neighbour selection, $m$ = number of balls. Linear systems: $O(md^2+d^3)$, as LS-GBLSTSVM. Kernel version $O(m^3)$.
+\end{qa}
+\begin{qa}{How does the kernel version work?}
+Replace the centres by kernel features against all ball centres, $K(C^\pm,D^\top)$ with $D=[C^+;C^-]$; the same closed form then gives kernel surfaces $K(x^\top,D^\top)u+b=0$. Radii and memberships stay in the input space, as in kernel GBLSTSVM.
+\end{qa}
+
+\subsection{Hyperparameters}
+\begin{qa}{What hyperparameters does \RF{} have and what did you choose?}
+$c_1=c_2$ and $c_3=c_4$ from $\{10^{-3},\dots,10^3\}$, clusters per split 2--6, class weighting on/off, $k\in\{5,10\}$, $\gamma\in\{1,3\}$: 1,960 settings per split, chosen per dataset and split. Most often chosen by CV: $c_1=1$, $c_3=100$ or 10, $k$ 5 and 10 equally, $\gamma=1$ on clean data with $\gamma=3$ growing with noise. Fixed: purity 0.985, floor $10^{-3}$.
+\end{qa}
+\begin{qa}{And \NAF{}?}
+$c_1,c_2\in\{10^{-3},\dots,10^3\}$ separately, clusters 2--6, class weighting, $k\in\{5,10\}$, $\gamma\in\{1,3\}$: 1,960 settings. Most often: $c_1=1$, $c_2=10$ or 1, $k=5$, $\gamma=3$ (61\% at 20\% noise). Fixed: ridge $10^{-4}$, floor $10^{-3}$, purity 0.985.
+\end{qa}
+\begin{qa}{What is the kernel parameter and its values?}
+$\mu$ in $\exp(-\mu\lVert x-z\rVert^2)$, $\mu=q/d$ with $q\in\{0.25,1,4\}$, i.e.\ $\sigma=\sqrt{d/(2q)}$ in the paper's form. Scaling by $d$ makes the same $q$ sensible for any number of features. $q=0.25$, the widest, was chosen most often.
+\end{qa}
+\begin{qa}{Why is your grid smaller than the paper's ($10^{-5}$ to $10^5$)?}
+Compute: 1,960 settings $\times$ 5 folds $\times$ 10 splits $\times$ 6 noise levels $\times$ 35 datasets for each proposed model. The same grid is used for all models, so the comparison is fair. Values at the grid edges are chosen sometimes, so a wider grid could move individual numbers slightly for every model.
+\end{qa}
+\begin{qa}{Doesn't \RF{} win under test-set tuning just because it has more settings?}
+That is part of it: its grid is 4 times larger than LS-GBLSTSVM's because of $k$ and $\gamma$, and test-set tuning rewards more settings. That is exactly why we also report CV, which is not helped by grid size. Under CV \RF{} still beats LS-GBLSTSVM from 15\% noise by 1.5--3.9 points.
+\end{qa}
+\begin{qa}{How sensitive is \RF{} to $k$ and $\gamma$?}
+Over 25 pairs, $k\in\{3,5,10,15,20\}$, $\gamma\in\{0.5,1,2,3,5\}$ (21 datasets, CV): BACC 77.7--79.4\% clean and 74.8--76.9\% at 20\% noise, a range of about 2 points.
+\end{qa}
+\begin{qa}{What does class weighting do?}
+The minority class gets weight $n_{\text{maj}}/n_{\text{min}}$ so the planes are not dominated by the larger class. It is a tuned on/off option for every model, so no model is disadvantaged.
+\end{qa}
+
+\subsection{Experiments and protocol}
+\begin{qa}{Why did you add label noise artificially?}
+To control how much noise there is and to know which labels are wrong, so we can measure detection (AUC) and robustness. Flipping only training labels and keeping test labels clean measures how well a model resists wrong training labels. Uniform flipping is the protocol of the GBLSTSVM paper.
+\end{qa}
+\begin{qa}{Why two protocols? Isn't test-set tuning cheating?}
+It is optimistic, and we say so. We report it because the granular-ball literature effectively uses it (the GBFTSVM paper tunes on the test set, and so did the GBLSTSVM code we started from), and under it we reproduce the published ordering ``GB beats LSTSVM'', so it is the way to compare with their numbers. CV is the honest number. Reporting both, clearly labelled, shows which conclusions hold under both.
+\end{qa}
+\begin{qa}{Does the GBLSTSVM paper say it uses test-set tuning?}
+No. The paper states grid search with 5-fold CV. The authors' released code uses fixed settings ($c_1=1000$, $c_2=10^{-5}$, num $=2$, pur $=0.985$) on one split; the test-set loop was in the modified copy this project started from. We call the protocol ``published-style'' because under it we reproduce the published ordering, and we do not claim the paper tuned on the test set.
+\end{qa}
+\begin{qa}{Why select by balanced accuracy but report accuracy?}
+Selection by BACC avoids choosing a setting that ignores the minority class on imbalanced data. ACC is reported because the GBLSTSVM paper reports ACC; BACC results are in the report too.
+\end{qa}
+\begin{qa}{Why 35 datasets? Which ones?}
+The early rounds used 21 UCI/KEEL datasets; 14 more were added to reach the scale of the GBLSTSVM paper (34 datasets). All are binary, with up to 1,484 points, and are listed in the report's Appendix A.
+\end{qa}
+\begin{qa}{Why 10 repeats and 70/30?}
+70/30 follows the GBLSTSVM paper. Ten random splits average out the luck of one split; all models see the same splits and the same flipped labels, so differences are paired.
+\end{qa}
+\begin{qa}{How did you implement the baselines?}
+All in Python: SVM with scikit-learn, TSVM by its exact dual, GBSVM as a cone programme (cvxpy + Clarabel), LSTSVM, GBLSTSVM, LS-GBLSTSVM and both proposed models by the closed forms. All code and results are in the repository behind the QR code.
+\end{qa}
+
+\subsection{Results}
+\begin{qa}{Why does SVM win on clean data under CV?}
+On clean data there are no wrong labels for the membership to fix, and summarising points into balls loses some information. A max-margin SVM on all points with 14 well-behaved settings is hard to beat when the labels are right. The gain of \RF{} grows with noise.
+\end{qa}
+\begin{qa}{Why is \NAF{} 2nd under test tuning but only 5th under CV?}
+It has 1,960 settings and no regulariser. Test tuning rewards many settings; under CV, choosing among many unregularised settings on small noisy folds is less reliable. Its base GBLSTSVM is weak under CV (78.2\% clean). It still beats GBLSTSVM from 15\% noise by 1.3--3.4 points.
+\end{qa}
+\begin{qa}{Which part of \RF{} gives the gain? (ablation)}
+CV accuracy at 20\% noise: GBLSTSVM 70.5; + keep 71.7; + keep + fuzzy 73.7; LS-GBLSTSVM (regulariser) 75.1; + keep 73.8; full \RF{} 77.8. Keeping the balls without a weight hurts LS-GBLSTSVM (the wrong labels come back), the membership repairs it, and the regulariser matters most under CV.
+\end{qa}
+\begin{qa}{What about balanced accuracy under CV?}
+SVM has the highest BACC up to 15\% noise; at 20\% \RF{} and SVM tie (75.2\% each) and at 30\% \RF{} is highest (70.2\%, not significant). Among ball models \RF{} has the best BACC at every level.
+\end{qa}
+\begin{qa}{Is the improvement statistically significant?}
+Test tuning: \RF{} beats each of the six baselines at every noise level, Wilcoxon $p\le0.003$. CV: \RF{} beats LS-GBLSTSVM at 15, 20, 30\% ($p=0.025$, 0.003, 0.002) and GBLSTSVM at every level; it loses to SVM on clean data ($p=0.004$).
+\end{qa}
+\begin{qa}{The GBLSTSVM paper says ball models are faster. Are yours?}
+Not in our implementation. A linear LSTSVM is two tiny linear solves and takes about 1 s even on $10^6$ points, while ball generation takes 50--300 s there. We report this honestly. \RF{} additionally needs an approximate neighbour search for very large noisy data (6,858 s at $10^6$ points, 20\% noise).
+\end{qa}
+\begin{qa}{Why is GBSVM so weak in your tables?}
+We solved its cone programme exactly, and the exact optimum is often the trivial $w=0$. The original papers used particle swarm optimisation, which does not find that optimum, so their GBSVM numbers are higher. We list this as a limitation.
+\end{qa}
+
+\subsection{Novelty, limitations and future work}
+\begin{qa}{What is genuinely new here?}
+(1) The measurement that the deletion step removes half of the correct boundary points. (2) The comparison of memberships as noise detectors (only neighbour-based ones work). (3) The radius-aware gap vote as a ball membership and \RF{}, the first fuzzy GBLSTSVM built on it. (4) \NAF{}: keeping all balls with a neighbour weight inside GBLSTSVM. (5) The finding that the tuning protocol flips the ranking of granular-ball models.
+\end{qa}
+\begin{qa}{Isn't \NAF{}'s weight just fuzzy $k$-NN?}
+On single points, yes (Keller et al.\ 1985), and on balls SDAP-GBRVFL uses the same count as a non-membership in an RVFL network. \NAF{}'s contribution is the combination with GBLSTSVM and keeping all balls, plus the analysis behind it.
+\end{qa}
+\begin{qa}{How is \RF{} different from GBFTSVM?}
+GBFTSVM weights a ball by its centre distance to the class centre plus purity (Pythagorean fuzzy). That looks only at the ball itself and, as panel 3 shows, cannot detect isolated wrong labels (and $>$99\% of balls are pure, so its scores barely change). \RF{} uses the neighbours' labels.
+\end{qa}
+\begin{qa}{Limitations?}
+Binary datasets of at most 1,484 points; synthetic NDC for large scale; exact $O(m^2)$ neighbour search; uniform label flipping only (boundary-targeted and class-dependent noise still running for \NAF{}); detection and sensitivity on 21 of 35 datasets; the membership is a new combination of known parts.
+\end{qa}
+\begin{qa}{Future work?}
+Approximate or tree-based neighbour search for the gap; finish \NAF{}'s noise-type, kernel and sensitivity experiments; multi-class and real noisy data; the radius-aware weight in other ball classifiers (GBSVM, GBTSVM, RVFL); target journals for the two papers.
+\end{qa}
+\begin{qa}{Would it work for multi-class problems?}
+The membership itself is label-agnostic (share of neighbours with the same label), so it extends directly. The twin models are binary; one-vs-rest or one-vs-one would be needed. Not tested yet.
+\end{qa}
+\begin{qa}{What would you do differently?}
+Fix the evaluation protocol (CV) first; it changed the conclusions twice. And screen memberships as noise detectors before training any model, which is what eventually led to the radius-aware vote.
+\end{qa}
+
+\subsection{Trap questions}
+\begin{qa}{So your model loses to SVM?}
+Under honest CV on clean data, yes, by 1.6 points. Under label noise from 15\% upwards \RF{} is the most accurate linear model, and it is the best granular-ball model at every noise level. Under the published-style protocol it is first everywhere. I report all three facts.
+\end{qa}
+\begin{qa}{If test-set tuning is optimistic, why is it on your poster as a headline?}
+Because it is the protocol under which the granular-ball literature is compared, so it is the fair comparison with published numbers; the poster labels it as published-style and puts the honest CV result next to it (panels 9 and 10), and panel 8 shows the difference.
+\end{qa}
+\begin{qa}{Your AUC is 0.88; doesn't that mean 12\% of the time you are wrong?}
+AUC 0.88 means that for a random (flipped, correct) pair, the flipped one gets the lower weight 88\% of the time. A wrong ranking does not delete anything: a correct ball with a lowered weight still contributes, just less. That is the advantage over hard deletion.
+\end{qa}
+
+
+%% ------------------------------------------------------------------ 6 cheat sheet
+\newpage
+\section{Numbers to remember (one page)}
+\label{sec:cheat}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{@{}p{4.3cm}X@{}}
+\toprule
+\textbf{Topic} & \textbf{Numbers} \\ \midrule
+Data & 35 UCI/KEEL binary sets, 70/30, 10 splits; noise 0/5/10/15/20/30\%; 8 models; kernel: 5 splits, 0/10/20\% \\
+Deletion (20\% noise) & removes 85\% of wrong labels, 52\% of correct points, 65\% of correct minority points (10\%: 88/41/61; 30\%: 82/60/69) \\
+Detection AUC (10/20/30\%) & \RF{} 0.886/0.877/0.854; \NAF{} 0.885/0.868/0.821; centre distance 0.70/0.65/0.60; entropy 0.25--0.29 \\
+Toy example & 15\% flipped; 73 single-point balls = 25 wrong + 48 correct; 108 balls kept; mean weight 0.18 (wrong) vs 0.64 (correct) \\
+Test-tuned ACC, \RF{} & 89.9 / 89.5 / 89.0 / 88.1 at 0/10/20/30\%; rank 1.8 of 8 \\
+Test-tuned ACC, \NAF{} & 89.5 / 89.2 / 88.7 / 87.5; rank 2.5 (LS-GBLSTSVM 2.9, GBLSTSVM 4.6) \\
+CV ACC, \RF{} & 81.6 / 79.7 / 77.8 / 73.9; SVM 83.2 / 77.8 / 74.4 / 72.2; LS-GBLSTSVM 81.4 / 80.0 / 75.1 / 70.0 \\
+CV ACC, \NAF{} & 79.0 / 76.4 / 72.6 / 67.5; GBLSTSVM 78.2 / 76.4 / 70.5 / 64.1 \\
+CV rank (8 models) & \RF{} 2.8, LS-GBLSTSVM 3.7, SVM 3.7, LSTSVM 4.4, TSVM 4.4, \NAF{} 5.0, GBLSTSVM 5.6, GBSVM 6.5 \\
+Significance & test tuning: \RF{} vs every baseline $p\le0.003$; CV vs LS-GBLSTSVM at 15/20/30\%: $p=0.025/0.003/0.002$; SVM beats \RF{} clean $p=0.004$ \\
+Gaussian kernel, \RF{} & test-tuned 91.9 / 91.1 / 90.2\%; CV BACC 81.8 / 78.8 / 73.9\% (2nd to SVM by 0.9--1.8) \\
+Ablation (CV, 20\%) & GBLSTSVM 70.5; +keep 71.7; +keep+fuzzy 73.7; LS-GBLSTSVM 75.1; LS+keep 73.8; \RF{} 77.8 \\
+Sensitivity & 25 $(k,\gamma)$ pairs: BACC 77.7--79.4 clean, 74.8--76.9 at 20\% \\
+NDC & $10^4$--$10^6$ points, 32 features; all twin models 79.8--83.7\%; LSTSVM $\approx$1 s; \RF{} 6,858 s at $10^6$/20\% (489,439 balls) \\
+Grids & $c_i\in\{10^{-3},\dots,10^3\}$; TSVM $2^{-5}..2^5$; clusters 2--6; $k\in\{5,10\}$; $\gamma\in\{1,3\}$; $\mu=q/d$, $q\in\{0.25,1,4\}$; imb on/off \\
+Fixed & purity 0.985; ridge $10^{-4}$; floor $10^{-3}$; ties by centre distance \\
+Settings per split & SVM 14, TSVM 242, GBSVM 70, LSTSVM 98, GBLSTSVM 490, LS-GBLSTSVM 490, \NAF{} 1,960, \RF{} 1,960 \\
+Protocol effect & clean data: GBLSTSVM +9.9 points from test tuning, SVM +5.3 \\
+\bottomrule
+\end{tabularx}
+
+\end{document}
