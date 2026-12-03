@@ -678,6 +678,21 @@ All twin models reach 79.8--83.7\% at every size, and 20\% noise does not lower 
 
 \input{tables/rf_ndc}
 
+\subsection{Large-scale data with the Gaussian kernel (NDC)}
+\label{sec:ndc-kernel}
+\begin{setup}
+Same NDC sets as \cref{sec:ndc} ($10^4$, $5\times10^4$, $10^5$, $3\times10^5$, $5\times10^5$ and $10^6$ points; 0\% or 20\% label noise; one 70/30 split). \textbf{Kernel:} $K(x,z)=\exp(-\mu\lVert x-z\rVert^{2})$, where $\mu$ (the kernel width) sets how fast the similarity of two points falls with their distance. An exact kernel needs an $n\times n$ matrix ($10^{12}$ numbers at $10^6$ points), so every twin model uses the \emph{reduced kernel} of Lee and Mangasarian \cite{lee2001rsvm}: 500 \emph{anchor} points are drawn at random from the training points (seed 0, the same anchors for every model), and every ball centre, training point and test point $x$ is described by its 500 similarities $K(x,a_1),\dots,K(x,a_{500})$. All training points are still used; only the description of each point changes. Radii and memberships stay in the input space. SVM uses the exact kernel and, like TSVM, is run only up to $10^5$ points. \textbf{Settings:} $\mu=g/32$ with $g\in\{0.25,1,4\}$, the penalties ($c_1,c_2$ for LSTSVM and GBLSTSVM; $c_1=c_2$ and $c_3=c_4$ for LS-GBLSTSVM and \RF{}; $C$ for SVM) in $\{10^{-3},\dots,10^{3}\}$, class weighting on or off, clusters per split in $\{2,4,6\}$, and for \RF{} the number of voting balls $k\in\{5,10\}$ and the gap sharpness $\gamma\in\{1,3\}$: chosen by 5-fold CV on the same 10,000-point subsample with the same reduced kernel, then one fit on the whole training part. GBSVM is not tuned: its cone program has one 500-dimensional cone per ball and its grid search did not finish within two hours. Time = seconds on one CPU thread, including the kernel features, ball generation and the membership.
+\end{setup}
+The kernel lifts every twin model from about 80--84\% with the linear kernel to 85--96\% (\cref{tab:ndckernel}). The exact-kernel SVM is the most accurate model wherever it can be run (96.5--99.0\% up to $10^5$ points), so 500 anchors do not capture all of the non-linear structure. Among the reduced-kernel models the picture follows the benchmark results:
+\begin{itemize}
+\item \textbf{20\% label noise:} \RF{} is the most accurate twin model at $10^5$ (94.72\%) and $3\times10^5$ points (96.14\%), level with LSTSVM at $10^6$ points (95.97\%), within 0.1 points of the best at $10^4$ and $5\times10^5$ points, and above GBLSTSVM at every size, by 5.4 to 7.4 points up to $10^5$ points and by 0.7 to 1.8 points above.
+\item \textbf{Clean data:} the point-based LSTSVM or TSVM is the most accurate twin model, and \RF{} is 0.1 to 1.9 points behind.
+\item \textbf{Time:} at 20\% noise \RF{} keeps many more balls (523,551 at $10^6$ points), and the exact neighbour search dominates its training time (7,008 s, of which 6,767 s for the membership, against 231 s for LS-GBLSTSVM and 18 s for LSTSVM).
+\end{itemize}
+With the fixed setting of the GBLSTSVM paper (every penalty $10^{-5}$, $\mu=1/32$) all ball models fall behind LSTSVM, by 7 to 19 points at $10^4$ points, and \RF{} is the best of them up to $10^5$ points.
+
+\input{tables/rf_ndc_kernel}
+
 
 
 \subsection{Ablation: which part does the work?}
@@ -736,7 +751,7 @@ The membership is designed for label noise, and that is where the gains are: the
 
 \section{Limitations}
 \begin{itemize}
-\item The benchmark datasets are binary and have at most 1,484 points; the large-scale test uses synthetic NDC data from our own generator.
+\item The benchmark datasets are binary and have at most 1,484 points; the large-scale test uses synthetic NDC data from our own generator. With the Gaussian kernel on NDC the twin models use a reduced kernel with 500 anchors, which is less accurate than the exact-kernel SVM where that can be run.
 \item The neighbour search is exact and quadratic in the number of balls, which makes \RF{} slow on large noisy data.
 \item The noise in the main experiments is uniform label flipping; feature noise was not studied, and boundary-targeted and class-dependent noise are still running for \NAF{}.
 \item The detection and sensitivity analyses use 21 of the 35 datasets.
@@ -753,7 +768,7 @@ The project set out to find a fuzzy membership that is new for GBLSTSVM and impr
 \begin{enumerate}
 \item GBLSTSVM's deletion of single-point balls removes most mislabelled points, but also more than half of the correct points at 20\% noise, in particular boundary and minority points.
 \item Memberships computed from a ball alone cannot replace the deletion, because a mislabelled point alone in its ball looks pure and central. Only the labels of neighbouring balls reveal it.
-\item \RF{}, which keeps every ball and weights it by a radius-aware vote of its neighbours on top of LS-GBLSTSVM, is first among seven models at every noise level under test-set tuning, with the linear and the Gaussian kernel, and significantly better than each baseline. Under honest cross-validation it is the best ball model and, from 15\% label noise, the most accurate linear model; on clean data SVM is still better.
+\item \RF{}, which keeps every ball and weights it by a radius-aware vote of its neighbours on top of LS-GBLSTSVM, is first among seven models at every noise level under test-set tuning, with the linear and the Gaussian kernel, and significantly better than each baseline. Under honest cross-validation it is the best ball model and, from 15\% label noise, the most accurate linear model; on clean data SVM is still better. On NDC data with up to $10^6$ points and a reduced Gaussian kernel, at 20\% label noise it is the most accurate twin model or within 0.1 points of it from $10^5$ points upwards, at the cost of a longer training time.
 \item The choice between test-set tuning and cross-validation reverses the ranking of GBLSTSVM against SVM, TSVM and LSTSVM.
 \end{enumerate}
 The objectives of \cref{ch:intro} were met: a fair test bed was built, the weakness of the deletion step was located, the candidate memberships were tested and checked for novelty, and a new fuzzy GBLSTSVM was designed, evaluated and written up. The work has produced two paper drafts, \RF{} and \NAF{}.
