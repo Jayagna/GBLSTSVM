@@ -1,0 +1,205 @@
+{
+ "dataset": "NDC32-500k",
+ "noise": 0.0,
+ "n": 500000,
+ "n_train": 350000,
+ "kernel": "gaussian",
+ "anchors": 500,
+ "fixed": {
+  "SVM": {
+   "status": "not run (n x n solver)"
+  },
+  "TSVM": {
+   "status": "not run (n x n solver)"
+  },
+  "GBSVM": {
+   "status": "ok",
+   "train_sec": 127.51496339499863,
+   "accuracy": 53.17933333333333,
+   "balanced_accuracy": 50.0,
+   "balls": 16737,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "LSTSVM": {
+   "status": "ok",
+   "train_sec": 11.53453385100147,
+   "accuracy": 92.57466666666667,
+   "balanced_accuracy": 92.61849705132725,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 45.218890742999065,
+   "accuracy": 92.16866666666667,
+   "balanced_accuracy": 92.19931419318186,
+   "balls": 16737,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "LS-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 40.31761290400027,
+   "accuracy": 92.16933333333334,
+   "balanced_accuracy": 92.1998558766847,
+   "balls": 16737,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "RF-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 83.73825694200059,
+   "accuracy": 92.55133333333333,
+   "balanced_accuracy": 92.58217234092692,
+   "balls": 35063,
+   "membership_sec": 38.56472406100147,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  }
+ },
+ "cv": {
+  "SVM": {
+   "status": "not run (n x n solver)"
+  },
+  "TSVM": {
+   "status": "not run (n x n solver)"
+  },
+  "GBSVM": {
+   "status": "not tuned (cone program too slow with kernel features)"
+  },
+  "LSTSVM": {
+   "status": "ok",
+   "train_sec": 11.674549448998732,
+   "accuracy": 95.92933333333333,
+   "balanced_accuracy": 95.91748968785505,
+   "config": {
+    "k": 2,
+    "imb": true,
+    "c1": 1.0,
+    "c2": 1.0,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.9562663630657102,
+   "tuning_sec": 190.45361344499906
+  },
+  "GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 19.689189382999757,
+   "accuracy": 92.69800000000001,
+   "balanced_accuracy": 92.78025489435275,
+   "balls": 15236,
+   "config": {
+    "k": 4,
+    "imb": true,
+    "c1": 1.0,
+    "c2": 1.0,
+    "gamma": 0.0078125
+   },
+   "cv_balanced_accuracy": 0.8882144158584223,
+   "tuning_sec": 110.25260093599718
+  },
+  "LS-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 24.075723683999968,
+   "accuracy": 94.79666666666667,
+   "balanced_accuracy": 94.90650978904573,
+   "balls": 15236,
+   "config": {
+    "k": 4,
+    "imb": true,
+    "c1": 0.1,
+    "c3": 0.01,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.9435247468500918,
+   "tuning_sec": 128.64336762699895
+  },
+  "RF-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 63.73896543600131,
+   "accuracy": 94.136,
+   "balanced_accuracy": 94.19374514663322,
+   "balls": 35286,
+   "membership_sec": 40.40634637600306,
+   "config": {
+    "k": 4,
+    "imb": false,
+    "c1": 0.1,
+    "c3": 0.01,
+    "p": [
+     5,
+     1.0
+    ],
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.9499821153429926,
+   "tuning_sec": 1333.9287449879994
+  }
+ }
+}

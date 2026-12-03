@@ -1,0 +1,201 @@
+{
+ "dataset": "NDC32-500k",
+ "noise": 0.2,
+ "n": 500000,
+ "n_train": 350000,
+ "kernel": "gaussian",
+ "anchors": 500,
+ "fixed": {
+  "SVM": {
+   "status": "not run (n x n solver)"
+  },
+  "TSVM": {
+   "status": "not run (n x n solver)"
+  },
+  "GBSVM": {
+   "status": "killed (exit -9)",
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "LSTSVM": {
+   "status": "ok",
+   "train_sec": 10.564752316000522,
+   "accuracy": 95.32133333333334,
+   "balanced_accuracy": 95.30165843942872,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 208.805777597001,
+   "accuracy": 94.73333333333333,
+   "balanced_accuracy": 94.75306841615043,
+   "balls": 61727,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "LS-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 224.16995802499878,
+   "accuracy": 94.73333333333333,
+   "balanced_accuracy": 94.75306841615043,
+   "balls": 61727,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "RF-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 1396.5382376060006,
+   "accuracy": 93.58800000000001,
+   "balanced_accuracy": 93.61270468209267,
+   "balls": 212189,
+   "membership_sec": 1163.6928371219983,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  }
+ },
+ "cv": {
+  "SVM": {
+   "status": "not run (n x n solver)"
+  },
+  "TSVM": {
+   "status": "not run (n x n solver)"
+  },
+  "GBSVM": {
+   "status": "not tuned (cone program too slow with kernel features)"
+  },
+  "LSTSVM": {
+   "status": "ok",
+   "train_sec": 10.103772053000284,
+   "accuracy": 95.856,
+   "balanced_accuracy": 95.86437410976309,
+   "config": {
+    "k": 2,
+    "imb": true,
+    "c1": 1.0,
+    "c2": 1.0,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.7370479511419127,
+   "tuning_sec": 172.38264643900038
+  },
+  "GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 104.81198312500055,
+   "accuracy": 94.31866666666666,
+   "balanced_accuracy": 94.34727401105766,
+   "balls": 47928,
+   "config": {
+    "k": 4,
+    "imb": false,
+    "c1": 0.01,
+    "c2": 0.01,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.706513193942732,
+   "tuning_sec": 158.82595241700255
+  },
+  "LS-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 117.13893916799861,
+   "accuracy": 95.94,
+   "balanced_accuracy": 95.92964680674281,
+   "balls": 47928,
+   "config": {
+    "k": 4,
+    "imb": true,
+    "c1": 1.0,
+    "c3": 0.1,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.7553069505384272,
+   "tuning_sec": 151.30512715100122
+  },
+  "RF-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 1695.2026654449983,
+   "accuracy": 95.88600000000001,
+   "balanced_accuracy": 95.89555998025388,
+   "balls": 244416,
+   "membership_sec": 1571.947246369,
+   "config": {
+    "k": 4,
+    "imb": true,
+    "c1": 1.0,
+    "c3": 0.1,
+    "p": [
+     5,
+     1.0
+    ],
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.7566060192003772,
+   "tuning_sec": 1801.9033924689975
+  }
+ }
+}

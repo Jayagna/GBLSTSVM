@@ -1,0 +1,205 @@
+{
+ "dataset": "NDC32-300k",
+ "noise": 0.2,
+ "n": 300000,
+ "n_train": 210000,
+ "kernel": "gaussian",
+ "anchors": 500,
+ "fixed": {
+  "SVM": {
+   "status": "not run (n x n solver)"
+  },
+  "TSVM": {
+   "status": "not run (n x n solver)"
+  },
+  "GBSVM": {
+   "status": "ok",
+   "train_sec": 428.05239023700005,
+   "accuracy": 53.23777777777777,
+   "balanced_accuracy": 50.0,
+   "balls": 36986,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "LSTSVM": {
+   "status": "ok",
+   "train_sec": 7.061641731000009,
+   "accuracy": 95.31333333333333,
+   "balanced_accuracy": 95.30082342262102,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 161.2639808770001,
+   "accuracy": 94.25,
+   "balanced_accuracy": 94.29883548366948,
+   "balls": 36986,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "LS-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 153.817613725,
+   "accuracy": 94.25,
+   "balanced_accuracy": 94.29883548366948,
+   "balls": 36986,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  },
+  "RF-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 570.3091740780001,
+   "accuracy": 93.15222222222222,
+   "balanced_accuracy": 93.21059673494952,
+   "balls": 127419,
+   "membership_sec": 409.9340791709999,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
+  }
+ },
+ "cv": {
+  "SVM": {
+   "status": "not run (n x n solver)"
+  },
+  "TSVM": {
+   "status": "not run (n x n solver)"
+  },
+  "GBSVM": {
+   "status": "not tuned (cone program too slow with kernel features)"
+  },
+  "LSTSVM": {
+   "status": "ok",
+   "train_sec": 6.834825260999878,
+   "accuracy": 95.78666666666666,
+   "balanced_accuracy": 95.7326532686592,
+   "config": {
+    "k": 2,
+    "imb": true,
+    "c1": 1.0,
+    "c2": 1.0,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.753657265791219,
+   "tuning_sec": 296.037170457
+  },
+  "GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 151.35862060599993,
+   "accuracy": 95.44666666666667,
+   "balanced_accuracy": 95.29440172921771,
+   "balls": 36986,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "c1": 0.1,
+    "c2": 0.1,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.7184634735118055,
+   "tuning_sec": 677.2998622470002
+  },
+  "LS-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 79.79867532399976,
+   "accuracy": 95.99333333333333,
+   "balanced_accuracy": 95.93860061704949,
+   "balls": 28680,
+   "config": {
+    "k": 4,
+    "imb": true,
+    "c1": 0.1,
+    "c3": 0.01,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.7579472117451221,
+   "tuning_sec": 651.3058828970006
+  },
+  "RF-GBLSTSVM": {
+   "status": "ok",
+   "train_sec": 614.023539584,
+   "accuracy": 96.13555555555556,
+   "balanced_accuracy": 96.10150822842706,
+   "balls": 147069,
+   "membership_sec": 530.1498496909999,
+   "config": {
+    "k": 4,
+    "imb": true,
+    "c1": 1.0,
+    "c3": 0.01,
+    "p": [
+     5,
+     1.0
+    ],
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.7659766555127204,
+   "tuning_sec": 3317.4114777600025
+  }
+ }
+}
