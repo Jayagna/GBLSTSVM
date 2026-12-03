@@ -23,7 +23,8 @@ import make_figs as mf  # noqa: E402  (data helpers: toy(), diag_data(), avg_ran
 from gen_ball import gen_balls  # noqa: E402
 from GBLSTSVM import solve_gb_planes  # noqa: E402
 
-OUT = HERE / "report" / "figures"
+import os  # noqa: E402
+OUT = Path(os.environ.get("BW_OUT", HERE / "report" / "figures"))
 K = "black"
 OURS = mf.OURS
 
