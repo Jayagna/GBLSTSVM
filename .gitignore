@@ -4,3 +4,16 @@ __MACOSX/
 results/logs/
 *.tmp
 Data/NDC32/
+# LaTeX build files (the PDFs that matter are copied out by the build scripts)
+reports/**/*.aux
+reports/**/*.blg
+reports/**/*.log
+reports/**/*.out
+reports/**/*.toc
+reports/**/*.spl
+reports/paper/main.pdf
+reports/paper_naf/main.pdf
+reports/paper_naf/main.bbl
+# run-time locks and per-fold tuning caches of run_ndc.py
+results/**/*.lock
+results/ndc_kernel/tuning_parts/
