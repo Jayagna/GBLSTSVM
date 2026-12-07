@@ -157,6 +157,27 @@
    },
    "cv_balanced_accuracy": null,
    "tuning_sec": 0.0
+  },
+  "SVM-RK": {
+   "status": "ok",
+   "train_sec": 3.867515724000441,
+   "accuracy": 76.34,
+   "balanced_accuracy": 75.11198129813526,
+   "config": {
+    "k": 2,
+    "imb": false,
+    "C": 1e-05,
+    "c1": 1e-05,
+    "c2": 1e-05,
+    "c3": 1e-05,
+    "p": [
+     10,
+     1.0
+    ],
+    "gamma": 0.03125
+   },
+   "cv_balanced_accuracy": null,
+   "tuning_sec": 0.0
   }
  },
  "cv": {
@@ -259,6 +280,20 @@
    },
    "cv_balanced_accuracy": 0.938284258034316,
    "tuning_sec": 611.9555813370007
+  },
+  "SVM-RK": {
+   "status": "ok",
+   "train_sec": 18.44690439600072,
+   "accuracy": 95.94,
+   "balanced_accuracy": 95.94857030933622,
+   "config": {
+    "k": 2,
+    "imb": true,
+    "C": 100.0,
+    "gamma": 0.125
+   },
+   "cv_balanced_accuracy": 0.9518109794869168,
+   "tuning_sec": 584.410235792001
   }
  }
 }

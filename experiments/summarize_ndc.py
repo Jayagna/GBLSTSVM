@@ -51,14 +51,16 @@ def main():
     global RES, KERNEL
     ap = argparse.ArgumentParser()
     ap.add_argument("--kernel", action="store_true")
-    KERNEL = ap.parse_args().kernel
+    ap.add_argument("--csv-only", action="store_true", help="write summary.csv only, leave the paper's table and figure")
+    args = ap.parse_args()
+    KERNEL = args.kernel
     if KERNEL:
         RES = ROOT / "results" / "ndc_kernel"
     data = load()
     rows = []
     for (size, nz), r in sorted(data.items(), key=lambda x: (SIZES.index(x[0][0]), x[0][1])):
         for proto in ("fixed", "cv"):
-            for m in MODELS:
+            for m in MODELS + (["SVM-RK"] if KERNEL else []):  # SVM-RK: linear SVM on the reduced-kernel features
                 v = r.get(proto, {}).get(m, {})
                 rows.append({"size": size, "noise": nz, "protocol": proto, "model": m, "status": v.get("status"),
                              "accuracy": v.get("accuracy"), "balanced_accuracy": v.get("balanced_accuracy"),
@@ -68,6 +70,9 @@ def main():
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
+    if args.csv_only:
+        print("wrote", RES / "summary.csv")
+        return
     # LaTeX: one block per (protocol); rows = size x noise, two lines (ACC, time)
     name = {m: (r"\textbf{RF-GBLSTSVM}" if m == "RF-GBLSTSVM" else m) for m in MODELS}
     L = [r"\begin{table}[!t]", r"\centering",
