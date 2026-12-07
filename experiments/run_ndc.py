@@ -68,6 +68,10 @@ CLUSTERS = 2
 GAP_PARAM = (10, 1.0)
 KERNEL = {"anchors": None}  # set in main() for --kernel, before the model processes are forked
 MODELS = ["SVM", "TSVM", "GBSVM", "LSTSVM", "GBLSTSVM", "LS-GBLSTSVM", "RF-GBLSTSVM"]
+# SVM-RK (--kernel only): soft-margin SVM (hinge loss, bias) on the same 500-anchor reduced-kernel
+# features as the twin models (RSVM, Lee and Mangasarian 2001), solved by liblinear; the fair kernel
+# SVM baseline at every size. Run with --models SVM-RK.
+RK_SVM = "SVM-RK"
 
 
 def kfeat(Z, gamma, chunk=50000):
@@ -167,6 +171,17 @@ def fit(model, train, cfg):
     """Train one model with one setting cfg (keys k, imb, C, c1, c2, c3, p as needed).
     Returns (decision function, extra info). The caller times this call."""
     k, imb = cfg["k"], cfg["imb"]
+    if model == RK_SVM:
+        from sklearn.svm import LinearSVC
+        F = kfeat(train[:, :-1], cfg["gamma"])
+        clf = LinearSVC(C=cfg["C"], loss="squared_hinge", dual=False, max_iter=5000, tol=1e-4,
+                        class_weight="balanced" if imb else None, random_state=0)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            clf.fit(F, train[:, -1])
+        del F
+        sign = 1.0 if clf.classes_[1] == 1 else -1.0
+        return kpred(lambda X: sign * clf.decision_function(X), cfg), {}
     if model == "SVM":
         from sklearn.svm import SVC
         kern = {"kernel": "linear"} if cfg.get("gamma") is None else {"kernel": "rbf", "gamma": cfg["gamma"]}
@@ -224,7 +239,7 @@ def cfg_from_key(model, key, d=None):
 
 def _cfg_from_key(model, key):
     k, imb = int(key[0]) or CLUSTERS, bool(key[1])
-    if model in ("SVM", "GBSVM"):
+    if model in ("SVM", "GBSVM", RK_SVM):
         return {"k": k, "imb": imb, "C": key[2]}
     if model in ("TSVM", "LSTSVM", "GBLSTSVM"):
         return {"k": k, "imb": imb, "c1": key[2], "c2": key[3]}
@@ -264,6 +279,24 @@ def tune(train, models, size, seed, folds=5, gammas=(None,), cache=None):
                 part = None if cache is None else Path(f"{cache}_{m}_fold{i}_g{g}.pkl")
                 if part is not None and part.exists():
                     bas, sec = pickle.loads(part.read_bytes())
+                elif m == RK_SVM:
+                    from sklearn.svm import LinearSVC
+                    t = time.perf_counter()
+                    F_tr, F_va = kfeat(sub[tr, :-1], g / (sub.shape[1] - 1)), kfeat(sub[va, :-1], g / (sub.shape[1] - 1))
+                    bas = {}
+                    for imb in rb.rfc.IMB_GRID:
+                        for C in rb.C_GRID:
+                            clf = LinearSVC(C=C, loss="squared_hinge", dual=False, max_iter=5000, tol=1e-4,
+                                            class_weight="balanced" if imb else None, random_state=0)
+                            with warnings.catch_warnings():
+                                warnings.simplefilter("ignore")
+                                clf.fit(F_tr, sub[tr, -1])
+                            sc = (1.0 if clf.classes_[1] == 1 else -1.0) * clf.decision_function(F_va)
+                            bas[(0, imb, C, None, ("g", g))] = rb.ba_acc(sub[va, -1], sc)[0]
+                    sec = time.perf_counter() - t
+                    if part is not None:
+                        part.parent.mkdir(parents=True, exist_ok=True)
+                        part.write_bytes(pickle.dumps((bas, sec)))
                 else:
                     t = time.perf_counter()
                     res = rb.all_scores(sub[tr], TUNE_K, [sub[va, :-1]], [RB_NAME[m]], (g,))[RB_NAME[m]]
