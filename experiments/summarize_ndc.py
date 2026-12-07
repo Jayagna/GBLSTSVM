@@ -44,7 +44,7 @@ def cell(v):
 
 
 CAP_LIN = r"NDC datasets (32 features, 70\% of the samples for training), linear kernel: test ACC (\%, upper line) and training time in seconds (lower line, one CPU thread; for granular-ball models it includes ball generation and, for RF-GBLSTSVM, the membership). Settings chosen by five-fold CV on a random subsample of 10{,}000 training samples. a: not run, the solver needs the $n\times n$ kernel or dual matrix. b: did not finish within one hour."
-CAP_KER = r"NDC datasets, Gaussian kernel: test ACC (\%, upper line) and training time in seconds (lower line, one CPU thread; it includes the kernel features, ball generation and, for RF-GBLSTSVM, the membership). Every model uses the same reduced kernel: 500 anchor points drawn at random from the training samples, the same anchors and kernel features for every model; SVM is a linear SVM on these features. Settings, including the kernel width, chosen by five-fold CV on a random subsample of 10{,}000 training samples. a: not run, the solver needs the $n\times n$ kernel or dual matrix. d: not tuned, the cone program of GBSVM with 500 kernel features did not finish its grid search in two hours."
+CAP_KER = r"NDC datasets, Gaussian kernel: test ACC (\%, upper line) and training time in seconds (lower line, one CPU thread; it includes the kernel features, ball generation and, for RF-GBLSTSVM, the membership). SVM uses the exact kernel; every other model uses a reduced kernel with 500 anchor points drawn at random from the training samples (the same for every model). Settings, including the kernel width, chosen by five-fold CV on a random subsample of 10{,}000 training samples. a: not run, the solver needs the $n\times n$ kernel or dual matrix. b: did not finish within the time limit. d: not tuned, the cone program of GBSVM with 500 kernel features did not finish its grid search in two hours."
 
 
 def main():
@@ -73,20 +73,18 @@ def main():
     if args.csv_only:
         print("wrote", RES / "summary.csv")
         return
-    # with the kernel, the table's SVM is SVM-RK (same reduced-kernel features as every other model)
-    TAB = [("SVM-RK" if KERNEL and m == "SVM" else m) for m in MODELS]
     # LaTeX: one block per (protocol); rows = size x noise, two lines (ACC, time)
-    name = {m: (r"\textbf{RF-GBLSTSVM}" if m == "RF-GBLSTSVM" else "SVM" if m == "SVM-RK" else m) for m in TAB}
+    name = {m: (r"\textbf{RF-GBLSTSVM}" if m == "RF-GBLSTSVM" else m) for m in MODELS}
     L = [r"\begin{table}[!t]", r"\centering",
          r"\caption{" + (CAP_KER if KERNEL else CAP_LIN) + "}",
          r"\label{tab:ndc" + ("kernel" if KERNEL else "") + "}", r"\resizebox{\textwidth}{!}{%", r"\begin{tabular}{ll" + "c" * len(MODELS) + "}", r"\toprule",
-         "Dataset & Noise & " + " & ".join(name[m] for m in TAB) + r" \\", r"\midrule"]
+         "Dataset & Noise & " + " & ".join(name[m] for m in MODELS) + r" \\", r"\midrule"]
     for size in SIZES:
         for nz in (0.0, 0.2):
             r = data.get((size, nz))
             if r is None:
                 continue
-            cells = [cell(r.get("cv", {}).get(m)) for m in TAB]
+            cells = [cell(r.get("cv", {}).get(m)) for m in MODELS]
             ok = [float(c[0]) for c in cells if c[0][0].isdigit()]
             best = max(ok) if ok else None
             accs = [(rf"\textbf{{{a}}}" if a[0].isdigit() and float(a) == best else a) for a, _ in cells]
@@ -96,15 +94,15 @@ def main():
     (ROOT / "reports" / "paper" / "tables" / ("ndc_kernel.tex" if KERNEL else "ndc.tex")).write_text("\n".join(L) + "\n")
     # figure: training time vs size, both noise levels, cv protocol
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.3), sharey=True)
-    colours = {"SVM": "#7f7f7f", "SVM-RK": "#7f7f7f", "GBSVM": "#bcbd22", "LSTSVM": "#1f77b4", "GBLSTSVM": "#ff7f0e",
+    colours = {"SVM": "#7f7f7f", "GBSVM": "#bcbd22", "LSTSVM": "#1f77b4", "GBLSTSVM": "#ff7f0e",
                "LS-GBLSTSVM": "#d62728", "RF-GBLSTSVM": "#00897b", "TSVM": "#9467bd"}
     n = {"10k": 1e4, "50k": 5e4, "100k": 1e5, "300k": 3e5, "500k": 5e5, "1m": 1e6}
     for ax, nz in zip(axes, (0.0, 0.2)):
-        for m in TAB:
+        for m in MODELS:
             pts = [(n[s], data[(s, nz)]["cv"][m]["train_sec"]) for s in SIZES
                    if (s, nz) in data and data[(s, nz)].get("cv", {}).get(m, {}).get("status") == "ok"]
             if pts:
-                ax.plot(*zip(*pts), "o-", ms=3, lw=1.3, label=name[m], color=colours[m])
+                ax.plot(*zip(*pts), "o-", ms=3, lw=1.3, label=m, color=colours[m])
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("dataset size (samples)")
