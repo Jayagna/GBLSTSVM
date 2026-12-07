@@ -1,12 +1,47 @@
 # GBLSTSVM fuzzy models in MATLAB
 
-MATLAB version of the project's Python code (RF-GBLSTSVM, NAF-GBLSTSVM and the GBLSTSVM baselines),
-written in the style of the sample `LSTSVM` code (`NonL_LSTWSVM.m` + `main_classification_NonL_LSTWSVM.m`):
-one function per model with the interface `[accuracy, ytest0, predicted_class, train_Time] = MODEL(A, A_test, ...)`
-and one main script with a `switch` over the datasets. It needs only base MATLAB (no toolboxes) and also
-runs in GNU Octave.
+MATLAB code for the two proposed models, **RF-GBLSTSVM** and **NAF-GBLSTSVM**, plus the GBLSTSVM baselines.
+It is a translation of the project's Python code. It needs only base MATLAB (no toolboxes) and also runs in GNU Octave.
 
-## How to run
+## The two proposed models (same style as the sample LSTSVM code)
+
+These four files follow the layout of `NonL_LSTWSVM.m` and `main_classification_NonL_LSTWSVM.m`:
+
+| file | like the sample's | what it does |
+|---|---|---|
+| `RF_GBLSTSVM.m` | `NonL_LSTWSVM.m` | RF-GBLSTSVM in one file: granular balls, radius-aware fuzzy weight, the two planes, testing |
+| `NAF_GBLSTSVM.m` | `NonL_LSTWSVM.m` | NAF-GBLSTSVM in one file: granular balls, neighbour-agreement fuzzy weight, the two planes, testing |
+| `main_classification_RF_GBLSTSVM.m` | `main_classification_NonL_LSTWSVM.m` | `switch` over the 35 datasets, split, normalise, 5-fold CV over the parameter grid, retrain with the best parameters, test, write `result_RF_GBLSTSVM.txt` |
+| `main_classification_NAF_GBLSTSVM.m` | `main_classification_NonL_LSTWSVM.m` | the same for NAF-GBLSTSVM, writes `result_NAF_GBLSTSVM.txt` |
+
+```matlab
+[accuracy,ytest0,predicted_class,train_Time] = RF_GBLSTSVM(A,A_test,c,c3,k,k_nn,gamma,imb,mew)
+[accuracy,ytest0,predicted_class,train_Time] = NAF_GBLSTSVM(A,A_test,c1,c2,k,k_nn,gamma,imb,mew)
+```
+
+| argument | meaning |
+|---|---|
+| `A`, `A_test` | training / test data, `[features, label]`, labels +1 (minority class) / -1 |
+| `c` (RF) | penalty on the errors of both planes (c1 = c2 = c) |
+| `c3` (RF) | regulariser c3/2 (‖w‖² + b²) of LS-GBLSTSVM |
+| `c1`, `c2` (NAF) | penalties on the errors of plane 1 / plane 2 |
+| `k` | clusters used by k-means when an impure granular ball is split |
+| `k_nn`, `gamma` | fuzzy weight: number of neighbouring balls that vote, sharpness |
+| `imb` | 1 = minority balls weighted by n_majority / n_minority (default 1) |
+| `mew` | 0 = linear (default); > 0 = Gaussian kernel exp(-‖x−z‖² / (2 mew²)) against the ball centres, as in the sample |
+
+To run: open MATLAB in this folder and run `main_classification_RF_GBLSTSVM` (or `..._NAF_GBLSTSVM`).
+The number of splits, the noise levels and `mew` are set at the top of the script. The defaults are the
+report's settings: 10 splits, 0 to 20% noise, linear, grid 7 x 7 x 5 x 2 x 2 x 2 = 1,960 settings. The balls
+are generated once per training set and k, then reused across the other parameters, so the grid runs
+quickly. Even so, a full run over 35 datasets takes hours, so try one or two datasets first
+(`for load_file = [1 9]`).
+
+The one-file models give exactly the same predictions as the general pipeline below (checked on 4 datasets
+at 20% noise, 768 settings per model, linear and kernel). The main scripts also choose the same
+parameters and give the same test accuracy as the general pipeline (checked on sonar and haberman).
+
+## The general pipeline (all models, both tuning protocols)
 
 1. Open MATLAB in this folder.
 2. Change the settings at the top of `main_classification_GBLSTSVM.m` if you want (models, noise levels,
@@ -25,16 +60,16 @@ Each (dataset, noise level, split, model) adds one line to `result_GBLSTSVM.txt`
 The datasets are read from `Data/` next to the script, or from `../Data/LSTSVM_benchmarks` when the folder
 sits inside the GitHub repository.
 
-To train one model with one setting (as in the sample code):
+To train one baseline with one setting:
 
 ```matlab
 A = load_binary_dataset('Data/sonar.txt');             % labels -> +1 (minority) / -1
 [train, test] = stratified_train_test_split(A, 0.30, 0);
 [train, test] = standardize_train_test(train, test);
 train = make_noisy(train, 0.2, 0);                       % 20% label noise on the training part
-acc = RF_GBLSTSVM(train, test, 1, 0.1, 1, 3, 10, 1)      % c, c3, imbalance, k, k_nn, gamma
-acc = NAF_GBLSTSVM(train, test, 1, 1, 1, 3, 10, 1)       % c1, c2, imbalance, k, k_nn, gamma
-acc = LSTSVM(train, test, 1, 1, 0, 1)                    % last argument q > 0: Gaussian kernel
+acc = RF_GBLSTSVM(train, test, 1, 0.1, 3, 10, 1, 1)      % c, c3, k, k_nn, gamma, imb
+acc = LSTSVM(train, test, 1, 1, 0, 1)                    % c1, c2, imb, q (q > 0: Gaussian kernel)
+acc = GBLSTSVM(train, test, 1, 1, 1, 3)                  % c1, c2, imb, k
 ```
 
 ## Files and their Python originals
@@ -45,7 +80,8 @@ acc = LSTSVM(train, test, 1, 1, 0, 1)                    % last argument q > 0: 
 | `evaluate_split.m` | `run_baselines.run_one` | both protocols for one split |
 | `all_scores.m` | `run_baselines.all_scores` | trains every setting of every model on one training set |
 | `model_spec.m`, `model_configs.m` | `run_fuzzy_cv.METHODS`, `C_GRID`, `AGREE_GRID` | what each model is made of, and the settings searched |
-| `RF_GBLSTSVM.m`, `NAF_GBLSTSVM.m`, `GBLSTSVM.m`, `LS_GBLSTSVM.m`, `LSTSVM.m`, `run_model.m` | `GBLSTSVM.LSTWGBSVM` | one model, one setting, in the sample code's interface |
+| `RF_GBLSTSVM.m`, `NAF_GBLSTSVM.m` (self-contained), `GBLSTSVM.m`, `LS_GBLSTSVM.m`, `LSTSVM.m`, `run_model.m` | `GBLSTSVM.LSTWGBSVM` | one model, one setting, in the sample code's interface |
+| `main_classification_RF_GBLSTSVM.m`, `main_classification_NAF_GBLSTSVM.m` | `experiments/run_baselines.py` (CV protocol) | sample-style main scripts for the two proposed models |
 | `solve_gb_planes.m`, `gb_decision_scores.m`, `fit_planes.m` | `GBLSTSVM.py`, `run_fuzzy_cv.fit_planes` | the two planes and the nearest-plane rule |
 | `gen_ball.m`, `kmeans_simple.m`, `build_ball_sets.m`, `ball_set_from_samples.m` | `gen_ball.py`, `run_fuzzy_cv.build_ball_sets` | granular-ball generation |
 | `compute_membership.m` | `fuzzy_membership.py` | all ten ball weights (none, T1 centre, T2 entropy, T4 overlap, T5 density, T7 agreement = NAF, boundary, shrunk, gapvote = RF, relative) |
